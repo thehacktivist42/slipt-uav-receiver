@@ -1,0 +1,30 @@
+{
+  "22-23 PM2.5.xlsx": {
+    "hours_with_value": 1369,
+    "removed_nonpositive": 1,
+    "removed_flatline": 0,
+    "hours_kept": 1368,
+    "pm_gt_999": 0
+  },
+  "23-24 PM2.5.xlsx": {
+    "hours_with_value": 2871,
+    "removed_nonpositive": 0,
+    "removed_flatline": 0,
+    "hours_kept": 2871,
+    "pm_gt_999": 0
+  },
+  "24-25 PM2.5.xlsx": {
+    "hours_with_value": 2840,
+    "removed_nonpositive": 0,
+    "removed_flatline": 0,
+    "hours_kept": 2840,
+    "pm_gt_999": 0
+  },
+  "25-26 PM2.5.xlsx": {
+    "hours_with_value": 2873,
+    "removed_nonpositive": 0,
+    "removed_flatline": 0,
+    "hours_kept": 2873,
+    "pm_gt_999": 0
+  }
+}

@@ -1,0 +1,25 @@
+R_min = 50 Mb/s over B = 20 MHz -> SNR >= 14.9 dB; P_peak = 2.0 W; responsivities PD 0.5 A/W, PV 0.5 A/W
+
+1) Joint optimum. Weakest usable channel gain: -58.0 dB
+   g(dB)  b*(W)  sigma*(mW)  rho*      harvest(mW)
+    -57.5  1.02     462.67  0.10771   0.0000
+    -40.0  1.83      91.69  0.91619   0.0184
+    -35.0  1.90      53.46  0.95481   0.0699
+    -30.0  1.95      26.72  0.97122   0.2526
+    -25.0  1.97      16.19  0.98470   0.8882
+    -20.0  1.98      10.60  0.99265   3.0676
+    -15.0  1.99       5.29  0.99519   10.4785
+
+2) 16-entry table over -57.5..-15 dB holding (b, sigma, rho): mean ratio 91.45 % of the joint optimum (uniform in dB), energy-weighted 99.63 %, worst 14.1 %, rate violations 0/400
+
+3) Fixed photodiode tap u (rho = 1 - u), transmitter adaptive:
+   tap     outage threshold (dB)  loss of range (dB)  energy vs joint optimum where both work
+      1 %      -38.0                20.0            mean 94.22 %, energy-weighted 99.40 %, worst 59.22 %
+      2 %      -41.0                17.0            mean 95.50 %, energy-weighted 98.81 %, worst 62.30 %
+      5 %      -44.9                13.0            mean 95.84 %, energy-weighted 95.87 %, worst 66.81 %
+     10 %      -48.0                10.0            mean 93.80 %, energy-weighted 90.61 %, worst 74.06 %
+
+   With 1 mW of ambient light at the receiver:
+   adaptive  threshold  -57.1 dB
+   tap 1 %   threshold  -37.9 dB
+   tap 5 %   threshold  -44.9 dB

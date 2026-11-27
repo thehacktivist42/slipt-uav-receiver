@@ -1,0 +1,77 @@
+train 210105 samples (105 flights), val 46023 (23 flights)
+  seed 0 epoch   1  train 126.34879  val 4.23241
+  seed 0 epoch   2  train 3.80980  val 3.55054
+  seed 0 epoch   3  train 3.07453  val 2.45636
+  seed 0 epoch   4  train 2.29133  val 2.01369
+  seed 0 epoch   5  train 1.92044  val 1.65121
+  seed 0 epoch   6  train 1.78269  val 1.55802
+  seed 0 epoch   7  train 1.76787  val 1.72890
+  seed 0 epoch   8  train 1.72909  val 1.60755
+  seed 0 epoch   9  train 1.69525  val 2.68799
+  seed 0 epoch  10  train 1.62803  val 1.59536
+  seed 0 epoch  11  train 1.51651  val 1.45499
+  seed 0 epoch  12  train 1.47825  val 1.33527
+  seed 0 epoch  13  train 1.46790  val 1.57081
+  seed 0 epoch  14  train 1.49873  val 1.35946
+  seed 0 epoch  15  train 1.32955  val 1.27006
+  seed 0 epoch  16  train 1.26640  val 1.53483
+  seed 0 epoch  17  train 1.20744  val 1.13220
+  seed 0 epoch  18  train 1.24032  val 1.20757
+  seed 0 epoch  19  train 1.17485  val 2.26334
+  seed 0 epoch  20  train 1.17249  val 1.14433
+  seed 0 epoch  21  train 1.28870  val 2.10545
+  seed 0 epoch  22  train 1.26246  val 2.07838
+  seed 0 epoch  23  train 1.20411  val 1.74938
+  seed 1 epoch   1  train 166.25273  val 46.89640
+  seed 1 epoch   2  train 5.75667  val 3.47549
+  seed 1 epoch   3  train 3.46804  val 3.14523
+  seed 1 epoch   4  train 2.95012  val 2.83575
+  seed 1 epoch   5  train 2.76725  val 2.62446
+  seed 1 epoch   6  train 2.67633  val 2.41475
+  seed 1 epoch   7  train 2.55133  val 2.42729
+  seed 1 epoch   8  train 2.45028  val 2.10735
+  seed 1 epoch   9  train 2.25738  val 1.85159
+  seed 1 epoch  10  train 2.01932  val 1.73053
+  seed 1 epoch  11  train 1.77683  val 1.46809
+  seed 1 epoch  12  train 1.58472  val 1.47131
+  seed 1 epoch  13  train 1.59225  val 1.41591
+  seed 1 epoch  14  train 1.66402  val 1.34315
+  seed 1 epoch  15  train 1.63912  val 1.18685
+  seed 1 epoch  16  train 1.53037  val 1.17081
+  seed 1 epoch  17  train 1.33579  val 0.90796
+  seed 1 epoch  18  train 1.14641  val 0.89830
+  seed 1 epoch  19  train 1.09378  val 1.25199
+  seed 1 epoch  20  train 1.00030  val 1.41318
+  seed 1 epoch  21  train 0.94545  val 1.48977
+  seed 1 epoch  22  train 0.89272  val 2.63059
+  seed 1 epoch  23  train 0.84402  val 1.50722
+  seed 1 epoch  24  train 0.82143  val 1.37634
+  seed 2 epoch   1  train 148.49040  val 5.81709
+  seed 2 epoch   2  train 4.40546  val 3.57369
+  seed 2 epoch   3  train 2.83536  val 3.37207
+  seed 2 epoch   4  train 1.85712  val 1.34303
+  seed 2 epoch   5  train 1.27655  val 1.33082
+  seed 2 epoch   6  train 1.24886  val 1.26873
+  seed 2 epoch   7  train 1.10845  val 0.99954
+  seed 2 epoch   8  train 0.93014  val 0.70853
+  seed 2 epoch   9  train 0.87105  val 0.73116
+  seed 2 epoch  10  train 0.86383  val 0.74346
+  seed 2 epoch  11  train 0.84390  val 0.70067
+  seed 2 epoch  12  train 0.84924  val 0.66482
+  seed 2 epoch  13  train 0.85347  val 0.74501
+  seed 2 epoch  14  train 0.84404  val 0.66811
+  seed 2 epoch  15  train 0.86260  val 0.68870
+  seed 2 epoch  16  train 0.92208  val 0.81243
+  seed 2 epoch  17  train 0.92726  val 1.09536
+  seed 2 epoch  18  train 0.92217  val 0.77810
+validation loss per seed: [1.1322  0.8983  0.66482]  (mean 0.89844 +- 0.19081)
+VALIDATION (asym 1000.0): energy 98.49 % of oracle, avoidable outage 0.39 %, utility 0.9652
+  QAT epoch 1  val 0.66529
+  QAT epoch 2  val 0.67185
+  QAT epoch 3  val 0.67323
+  QAT epoch 4  val 0.69315
+  QAT epoch 5  val 0.67169
+  QAT epoch 6  val 0.65268
+float val loss 0.66482 | 8-bit QAT val loss 0.65268 | 121 s
+VALIDATION QAT: energy 98.54 % of oracle, avoidable outage 0.89 %, utility 0.9409
+saved results/fig5_snn_training.pdf

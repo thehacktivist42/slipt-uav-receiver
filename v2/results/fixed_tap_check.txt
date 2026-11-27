@@ -1,0 +1,7 @@
+60 flights, 120060 samples; unavoidable optical outage 3.7 % of samples
+adaptive rho*: energy 100 %, avoidable outage 0 %
+fixed tap    1 %: energy  99.22 % of adaptive, avoidable outage 51.96 % of samples
+fixed tap    2 %: energy  98.15 % of adaptive, avoidable outage 39.31 % of samples
+fixed tap    5 %: energy  94.95 % of adaptive, avoidable outage 26.45 % of samples
+fixed tap   10 %: energy  89.62 % of adaptive, avoidable outage 17.61 % of samples
+fixed tap   20 %: energy  79.02 % of adaptive, avoidable outage 11.23 % of samples

@@ -1,0 +1,47 @@
+{
+  "weight_bits": 8,
+  "mem_bits": 12,
+  "leak_shift": 3,
+  "n_ticks": 20,
+  "t_max": 15,
+  "theta_l1": 90,
+  "theta_l2": 48,
+  "b_out_init": 515,
+  "lut_shift": 4,
+  "scales": {
+    "l1": 89.84532928466797,
+    "l2": 48.15957260131836,
+    "l3": 295.3629455566406
+  },
+  "topology": [
+    5,
+    16,
+    8,
+    1
+  ],
+  "update_rule": "U <- sat(U - (U >>> leak_shift) + sum_w_of_spiking_inputs); spike = (U >= theta); if spike: U <- U - theta. Output: U3 <- sat(U3 + w3.s2), no leak/reset, starts at b_out_init. rho_u8 = lut[clip(U3 >>> lut_shift, -128, 127) + 128]",
+  "ops_per_inference": {
+    "synaptic_adds": {
+      "mean": 139.08293580482487,
+      "max": 148
+    },
+    "leak_shift_subs": {
+      "mean": 480.0,
+      "max": 480
+    },
+    "threshold_compares": {
+      "mean": 480.0,
+      "max": 480
+    },
+    "reset_subs": {
+      "mean": 14.887624369633365,
+      "max": 19
+    },
+    "lut_reads": {
+      "mean": 1.0,
+      "max": 1
+    },
+    "total_mean": 1114.9705601744583,
+    "total_max": 1128
+  }
+}

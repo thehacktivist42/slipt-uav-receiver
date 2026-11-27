@@ -1,0 +1,29 @@
+{
+  "config": [
+    "QAT",
+    8,
+    12
+  ],
+  "synaptic_adds": {
+    "mean": 134.80730089500705,
+    "max": 164
+  },
+  "leak_shift_subs": {
+    "mean": 480.0,
+    "max": 480
+  },
+  "threshold_compares": {
+    "mean": 480.0,
+    "max": 480
+  },
+  "reset_subs": {
+    "mean": 13.057425832538277,
+    "max": 21
+  },
+  "lut_reads": {
+    "mean": 1.0,
+    "max": 1
+  },
+  "total_mean": 1108.8647267275453,
+  "total_max": 1146
+}

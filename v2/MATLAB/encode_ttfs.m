@@ -1,0 +1,13 @@
+function S = encode_ttfs(F, P)
+% ENCODE_TTFS  Fixed-range normalisation + TTFS latency  t = round(T(1-X)).
+% Ranges are constants (P.norm), so the same encoding runs on the FPGA in
+% real time -- no per-flight min/max (which would need future data).
+nz = @(x, r) min(max((x - r(1)) ./ (r(2) - r(1)), 0), 1);
+X = [nz(log10(max(F.pm_meas, 1)), P.norm.pm_log10), ...
+     nz(F.rh_meas,                P.norm.rh), ...
+     nz(F.d,                      P.norm.dist), ...
+     nz(F.gopt_db_meas,           P.norm.gopt_dB), ...
+     nz(log10(max(F.pm_meas_hist, 1)), P.norm.pm_log10)];
+S = round(P.T_max .* (1 - X));        % N x 5 integers in 0..T_max
+% columns: PM2.5 now, RH, distance, gain estimate, PM2.5 hist_lag samples ago
+end

@@ -1,0 +1,16 @@
+\begin{tabular}{lccc}
+\toprule
+Policy & Energy (\% of oracle) & Avoidable outage (\%) & RMSE \\
+\midrule
+Oracle rho* (perfect, current info) & 100.0 $\pm$ 0.0 & 0.00 $\pm$ 0.00 & 0.000 \\
+Constant rho (tuned) & 72.6 $\pm$ 5.0 & 5.72 $\pm$ 5.83 & 0.228 \\
+Static PM2.5 cutoff (tuned) & 76.9 $\pm$ 7.9 & 10.18 $\pm$ 8.81 & 0.175 \\
+Hand-designed FLC (6 rules) & 93.0 $\pm$ 3.9 & 3.49 $\pm$ 3.87 & 0.123 \\
+Model-based estimate (tuned margin) & 97.2 $\pm$ 2.4 & 1.47 $\pm$ 1.55 & 0.109 \\
+Model-based estimate, 4-bit input & 94.1 $\pm$ 4.9 & 2.02 $\pm$ 2.20 & 0.144 \\
+Lookup table, all 5 inputs (4-bit each) & 92.0 $\pm$ 4.1 & 4.89 $\pm$ 2.23 & 0.120 \\
+MLP Q-network (5-64-64-11, FP32) & 80.7 $\pm$ 8.0 & 8.91 $\pm$ 7.35 & 0.152 \\
+SNN float32 & 86.8 $\pm$ 8.0 & 7.38 $\pm$ 4.86 & 0.192 \\
+SNN integer (golden model) & 84.0 $\pm$ 9.0 & 8.16 $\pm$ 5.53 & 0.217 \\
+\bottomrule
+\end{tabular}

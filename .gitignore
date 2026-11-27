@@ -1,0 +1,20 @@
+# simulation and build output
+*.vcd
+*.wdb
+*.jou
+*.log
+*.pb
+*.str
+xsim.dir/
+.Xil/
+sim/
+*.out
+__pycache__/
+# LaTeX build files
+*.aux
+*.blg
+*.out
+*.synctex.gz
+# large regenerable datasets (run the MATLAB generate_* scripts)
+v2/data/*.csv
+v3/data/*.csv

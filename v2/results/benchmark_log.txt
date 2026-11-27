@@ -1,0 +1,18 @@
+tuning baselines on TRAIN flights ...
+  constant rho = 0.81 | cutoff log10PM < 3.00: 0.9 else 0.7 | estimate margin = 1.50 dB (4-bit input: 3.00 dB)
+  (no data/anfis_test_pred.csv yet -- run train_anfis.m in MATLAB to add the ANFIS row)
+Test flights: 22 | unavoidable optical outage (even rho* fails): 6.97 %
+
+| Policy | Energy (% of oracle) | Avoidable outage (%) | RMSE vs rho* | Ops / inference |
+|---|---|---|---|---|
+| Oracle rho* (perfect, current info) | 100.00 +- 0.00 | 0.00 +- 0.00 | 0.0000 | n/a (needs true current channel) |
+| Constant rho (tuned) | 83.27 +- 1.51 | 8.79 +- 6.62 | 0.1890 | 0 |
+| Static PM2.5 cutoff (tuned) | 82.21 +- 3.70 | 6.09 +- 5.02 | 0.2172 | 1 compare |
+| Hand-designed FLC (6 rules) | 92.85 +- 4.15 | 3.27 +- 3.21 | 0.1501 | ~40 FP32 ops + 1 div |
+| Model-based estimate (tuned margin) | 99.13 +- 0.50 | 1.19 +- 1.29 | 0.0982 | 1 dB-to-linear LUT + 1 div + 1 compare |
+| Model-based estimate, 4-bit input | 97.72 +- 1.36 | 1.90 +- 1.94 | 0.1433 | 16-entry LUT (no arithmetic) |
+| MLP Q-network (4-64-64-11, FP32) | 86.33 +- 2.53 | 6.49 +- 5.67 | 0.1801 | 5,056 FP32 MACs + 139 ReLU/argmax |
+| SNN float32 | 84.65 +- 10.15 | 6.02 +- 3.42 | 0.2756 | same event structure, FP32 |
+| SNN integer (golden model) | 84.83 +- 9.00 | 3.75 +- 3.07 | 0.2844 | 134 event-driven adds (max 165), 480 shift-subs, 480 compares, 1 LUT; 8-bit weights, 12-bit membranes |
+
+saved results/fig7_benchmark.pdf

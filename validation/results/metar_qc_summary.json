@@ -1,0 +1,39 @@
+{
+  "2022-23": {
+    "reports": 5670,
+    "usable": 1967,
+    "by_reason": {
+      "night": 3382,
+      "wx_excluded": 895,
+      "rh_gt_0.95": 638
+    }
+  },
+  "2023-24": {
+    "reports": 5707,
+    "usable": 1752,
+    "by_reason": {
+      "night": 3407,
+      "wx_excluded": 1458,
+      "rh_gt_0.95": 523,
+      "no_rh": 1
+    }
+  },
+  "2024-25": {
+    "reports": 5704,
+    "usable": 1881,
+    "by_reason": {
+      "night": 3404,
+      "wx_excluded": 1042,
+      "rh_gt_0.95": 499
+    }
+  },
+  "2025-26": {
+    "reports": 5595,
+    "usable": 1907,
+    "by_reason": {
+      "night": 3352,
+      "wx_excluded": 864,
+      "rh_gt_0.95": 276
+    }
+  }
+}
