@@ -1,5 +1,11 @@
 # RTL plan: every module, step by step
 
+> **Status, 27 Nov 2026:** all modules are written and pass their testbenches in Icarus Verilog
+> (see the README). Two changes from the plan below: the FFT reorder is a new module,
+> `rtl/datapath/fft_reorder.sv`, so fft-fpga's `output_formatter.sv` stays unchanged and unused;
+> and the FFT files keep fft-fpga's layout (`rtl/fft/submodules/`), so their `` `include`` paths
+> work without edits. New modules use synchronous reset; the FFT keeps its asynchronous reset.
+
 This is the build list for the FPGA receiver of the paper. `golden/SPEC.md` is the
 specification (word lengths, rounding, file formats); this file says **how to build each module,
 in which order, and which Verilog/SystemVerilog features each one needs**. Every module has a

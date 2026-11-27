@@ -18,3 +18,6 @@ __pycache__/
 # large regenerable datasets (run the MATLAB generate_* scripts)
 v2/data/*.csv
 v3/data/*.csv
+tb/vec_dir.svh
+sim/build/
+vivado/build/

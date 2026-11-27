@@ -1,8 +1,47 @@
+`timescale 1 ns / 1 ps
 // ============================================================================
-// log2_unit
-// ----------------------------------------------------------------------------
-// Purpose : L = floor(log2 P_sum) in Q6.16 = {e, LOGTAB[m]} with a 32-entry fraction table.
-// Spec    : docs/RTL_PLAN.md §3.3, SPEC.md §3 block 3
-// Vectors : golden/vectors/: log_in.hex -> log_out.hex; ctrl_<case>_L
-// Status  : not written yet
+// log2_unit -- L = floor(log2 P_sum) in Q6.16 (22 bits).
+//   e = position of the leading one, m = the next 5 bits,
+//   L = {e, LOGTAB[m]} with LOGTAB[m] = floor(log2(1 + m/32) * 2^16) < 2^16.
+// zero = 1 (and L = 0) when P_sum = 0. One clock of latency.
 // ============================================================================
+module log2_unit
+    import slipt_pkg::*;
+#(
+    parameter LOGTAB_FILE = "logtab.mem"
+)(
+    input  logic                clk,
+    input  logic                rst_n,
+    input  logic                in_valid,
+    input  logic [PSUM_W-1:0]   psum,
+    output logic [L_W-1:0]      L,
+    output logic                zero,
+    output logic                out_valid
+);
+    (* rom_style = "distributed" *) logic [15:0] logtab [0:31];
+    initial $readmemh(LOGTAB_FILE, logtab);
+
+    logic [5:0]        e;
+    logic              z;
+    logic [PSUM_W-1:0] norm;
+    logic [4:0]        m;
+
+    lod #(.W(PSUM_W)) u_lod (.x(psum), .pos(e), .zero(z));
+
+    assign norm = psum << (6'd39 - e);            // leading one moved to bit 39
+    assign m    = norm[38:34];
+
+    always_ff @(posedge clk) begin
+        if (!rst_n) begin
+            L         <= '0;
+            zero      <= 1'b0;
+            out_valid <= 1'b0;
+        end else begin
+            out_valid <= in_valid;
+            if (in_valid) begin
+                zero <= z;
+                L    <= z ? '0 : {e, logtab[m]};
+            end
+        end
+    end
+endmodule
