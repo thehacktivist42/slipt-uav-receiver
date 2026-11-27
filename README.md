@@ -66,9 +66,3 @@ All 18 testbench tops pass in Icarus Verilog 12, bit-exact against the golden mo
 | `tb_chain` | 10 windows, 74 400 decisions, 50 frames | pass; 6 clocks from the last sample of a window to the command |
 
 Not yet done: Vivado simulation, out-of-context synthesis and implementation, timing and power reports.
-
-### Authorship
-
-The FFT core (`rtl/fft/`) and `rtl/common/memory_bank.sv` are the author's, from fft-fpga, used
-unchanged. The other RTL, the testbenches and the golden models were written with an AI assistant
-(Claude, Anthropic) and verified bit for bit against the golden models.
