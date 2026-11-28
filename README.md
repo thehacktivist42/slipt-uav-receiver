@@ -15,6 +15,7 @@ lookup-table controller, and an FPGA receiver for the Artix-7 XC7A35T.
 | `constraints/` | 100 MHz clock constraint (`timing.xdc` from fft-fpga) |
 | `vivado/` | `create_project.tcl`: Vivado project, simulation helpers |
 | `sim/` | `run_icarus.sh`: all testbenches in Icarus Verilog |
+| `reports/` | Vivado utilisation, timing and power reports |
 | `v2/`, `v3/` | MATLAB flight simulators and Python controller benchmarks (Scenarios I–III) |
 | `v3/analysis/` | DCO-OFDM split optimisation (`split_check.py`) and its figure |
 | `validation/` | fit and test of the smog model on Delhi METAR and CPCB data (raw data not included) |
@@ -65,4 +66,14 @@ All 18 testbench tops pass in Icarus Verilog 12, bit-exact against the golden mo
 | `tb_dp_*` (6 cases) | 6400 FFT outputs, channel estimate, 2976 Z values and decisions, errors and EVM per frame | pass |
 | `tb_chain` | 10 windows, 74 400 decisions, 50 frames | pass; 9 clocks from the last sample of a window to the command |
 
-Not yet done: Vivado simulation, out-of-context synthesis and implementation, timing and power reports.
+Vivado 2026.2, out of context on the XC7A35T-1CPG236 at 100 MHz (reports in `reports/`):
+
+| Result | Value |
+|---|---|
+| Worst setup / hold slack | 0.571 ns / 0.070 ns (all constraints met; about 106 MHz maximum) |
+| LUTs / FFs | 7207 (34.7 %) / 5851 (14.1 %) |
+| Block RAM / DSP48E1 | 3 RAMB18 (3 %) / 46 (51.1 %) |
+| Power (default activity) | 0.266 W total, 0.197 W dynamic |
+
+The Vivado simulator was not used: under the 2026.2 licence it stops with a missing `simulation`
+licence feature. All benches were run in Icarus Verilog instead.

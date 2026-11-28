@@ -29,7 +29,7 @@ f20240368@pilani.bits-pilani.ac.in}
 \maketitle
 
 \begin{abstract}
-A UAV can be powered by a laser beam from the ground, and the same beam can also carry data. This is called simultaneous lightwave information and power transfer (SLIPT). In cities with heavy smog, such as Delhi, the beam loses a large and changing part of its power to scattering and absorption by smoke particles. This loss, called extinction, depends on the PM$_{2.5}$ concentration and also on humidity, because the particles absorb water and grow. A SLIPT link with fixed settings either wastes power in clean air or loses the data link in smog. In this paper, the extinction is modeled from PM$_{2.5}$ and relative humidity, fitted to four winters of Delhi airport data, and added up along the beam. The transmitter bias, the modulation depth and the share of received light sent to a solar (PV) cell instead of the data photodiode are then chosen to maximize harvested power while keeping a minimum data rate. Since the best settings depend only on the received optical power, they fit in a 16-entry lookup table, which is used in a receiver designed for an Artix-7 FPGA and checked bit by bit against a fixed-point model. A Delhi case study shows the effect of smog, humidity, old channel estimates and pointing jitter, and shows that learned controllers do no better than the table under slow smog changes, although none of the controllers copes well with fast jitter and a 10~ms delay. \todo{Add the FPGA resource and latency results.}
+A UAV can be powered by a laser beam from the ground, and the same beam can also carry data. This is called simultaneous lightwave information and power transfer (SLIPT). In cities with heavy smog, such as Delhi, the beam loses a large and changing part of its power to scattering and absorption by smoke particles. This loss, called extinction, depends on the PM$_{2.5}$ concentration and also on humidity, because the particles absorb water and grow. A SLIPT link with fixed settings either wastes power in clean air or loses the data link in smog. In this paper, the extinction is modeled from PM$_{2.5}$ and relative humidity, fitted to four winters of Delhi airport data, and added up along the beam. The transmitter bias, the modulation depth and the share of received light sent to a solar (PV) cell instead of the data photodiode are then chosen to maximize harvested power while keeping a minimum data rate. Since the best settings depend only on the received optical power, they fit in a 16-entry lookup table, which is used in a receiver designed for an Artix-7 FPGA and checked bit by bit against a fixed-point model. A Delhi case study shows the effect of smog, humidity, old channel estimates and pointing jitter, and shows that learned controllers do no better than the table under slow smog changes, although none of the controllers copes well with fast jitter and a 10~ms delay. On the smallest Artix-7 (XC7A35T), the receiver meets timing at 100~MHz using 35\% of the LUTs and 51\% of the DSP slices, and it has a new setting ready 90~ns after each 1~ms measurement window.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -49,7 +49,7 @@ This paper presents a smog-aware SLIPT model and receiver for ground-to-UAV lase
 \begin{itemize}
 \item The extinction is modeled from PM$_{2.5}$ and RH, fitted and tested on four winters of Delhi airport data, and added up along the beam through a moving smoke plume.
 \item For a transmitter using DC-biased optical OFDM (DCO-OFDM), the DC bias, the modulation depth and the share of light sent to the PV cell are chosen to maximize harvested power with a minimum data rate. The best share can be written as a simple formula, and the best settings depend only on the received optical power, so they fit in a 16-entry table that hardware can read within 1~ms.
-\item The table is part of a receiver for an Artix-7 FPGA (XC7A35T) that also demodulates the data and estimates the received power. The receiver is checked bit by bit against a fixed-point model in simulation \todo{resources, latency and power}.
+\item The table is part of a receiver for an Artix-7 FPGA (XC7A35T) that also demodulates the data and estimates the received power. The receiver is checked bit by bit against a fixed-point model in simulation, meets timing at 100~MHz, and uses 35\% of the LUTs and 51\% of the DSP slices; the controller path alone needs about 540 LUTs and no DSP slices.
 \item Learned controllers (a Q-network, an adaptive neuro-fuzzy inference system, a multilayer perceptron and a spiking neural network) are compared with the table under slow smog changes, old channel estimates and fast pointing jitter.
 \end{itemize}
 
@@ -263,7 +263,7 @@ The controller path needs no FFT. Every 1~ms it sums the 20\,000 photodiode samp
 \end{figure}
 
 \subsection{Design and Verification Flow}
-Each block is first written as a bit-exact fixed-point Python model with the same word lengths and rounding as the RTL. Input and output vectors are saved at every block boundary, and each RTL module is checked against them with a self-checking testbench, which must show zero mismatches before the blocks are joined. This flow was first used for the 8-bit spiking controller of Section~\ref{sec:results}, whose integer model reproduces all 3000 saved test vectors exactly. The target is the XC7A35T-1CPG236 (20\,800 LUTs, 90 DSP slices), and the design is verified in Vivado simulation and implemented out of context.
+Each block is first written as a bit-exact fixed-point Python model with the same word lengths and rounding as the RTL. Input and output vectors are saved at every block boundary, and each RTL module is checked against them with a self-checking testbench, which must show zero mismatches before the blocks are joined. This flow was first used for the 8-bit spiking controller of Section~\ref{sec:results}, whose integer model reproduces all 3000 saved test vectors exactly. The target is the XC7A35T-1CPG236 (20\,800 LUTs, 90 DSP slices). The RTL is simulated in Icarus Verilog~12, and synthesized and implemented out of context in Vivado~2026.2.
 
 % =====================================================================
 \section{Results}
@@ -371,13 +371,38 @@ In the data path, the fixed-point and floating-point receivers give the same bit
 \label{fig:ber}
 \end{figure}
 
-\todo{Resource use (LUT, FF, BRAM, DSP), worst slack and maximum clock, latency per decision, throughput and power from Vivado; comparison with the same receiver in MATLAB on a PC.}
+The RTL passes all 18 of its testbenches bit for bit in Icarus Verilog~12. These cover every controller stage over the 40\,000 decisions of the test flight, and every FFT output, channel estimate, equalizer output and decision in six two-frame cases of the data path. A 10~ms run of the complete receiver (200\,000 samples and 74\,400 decisions) also matches the model exactly.
+
+Table~\ref{tab:fpga} gives the post-implementation results from Vivado~2026.2 on the XC7A35T-1CPG236. With a 100~MHz clock the worst slack is 0.571~ns, so the design would run at up to about 106~MHz. The receiver uses 35\% of the LUTs, 14\% of the flip-flops, 3\% of the block RAM and 51\% of the DSP slices. The FFT takes 24 of the 46 DSP slices, while the controller path uses none and only about 540 LUTs, under 3\% of the device. The FFT handles each symbol as a burst of one sample per clock and is idle 84\% of the time, so the 20~MS/s sample rate (31~Mb/s raw) leaves room for a faster ADC. A new setting is ready 9 clocks (90~ns) after the last sample of each 1~ms window, far inside the decision period. The estimated on-chip power is 0.27~W, of which 0.20~W is dynamic and about 1~mW is the controller path. This estimate uses Vivado's default switching activity (medium confidence), because no activity file from simulation was available. The optional EVM block, which only monitors the SNR, takes 16 DSP slices and 0.07~W, about a third of the dynamic power, and can be left out of a deployed receiver.
+
+\begin{table}[t]
+\caption{Post-Implementation Results on the XC7A35T-1CPG236 at 100~MHz}
+\label{tab:fpga}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Block & LUTs & FFs & DSP & Power (mW) \\
+\midrule
+64-point FFT (6 stages) & 2359 & 1966 & 24 & 67 \\
+Channel estimator & 2193 & 1997 & 2 & 39 \\
+Equalizer and slicer & 378 & 122 & 4 & 15 \\
+EVM monitor (optional) & 1595 & 1246 & 16 & 70 \\
+Controller path with 1~ms sum & 539 & 314 & 0 & 1 \\
+\midrule
+Total & 7207 & 5851 & 46 & 197 \\
+Share of the XC7A35T & 34.7\% & 14.1\% & 51.1\% & -- \\
+\bottomrule
+\multicolumn{5}{@{}p{0.95\columnwidth}@{}}{Total includes the buffers and framing logic and 3 RAMB18 (3\% of the block RAM). Power is dynamic power with default switching activity; static power adds 69~mW. Worst setup slack 0.571~ns, worst hold slack 0.070~ns.}
+\end{tabular}
+\end{table}
 
 % =====================================================================
 \section{Conclusion}
 \label{sec:conclusion}
 % =====================================================================
-This paper modeled a ground-to-UAV SLIPT link through smog, with extinction that depends on both PM$_{2.5}$ and relative humidity and is added up along the beam through a moving plume. Fitted to four winters of Delhi airport data, the model predicts daytime visibility in a held-out winter with a median error of 18.5\%, and it shows that humidity lowers the smog level at which a sub-kilometer link fails by a factor of about 1.7. Because the best transmitter and receiver settings depend only on the received optical power, a 16-entry table gets close to the optimum under slow smog and old estimates, where learned controllers do worse. Under fast jitter with a 10~ms delay no controller does well, which points to the actuation delay as the thing to reduce. The split must be adjustable, because a fixed photodiode share $u$ costs $10\log_{10}(1/u)$~dB of link margin. \todo{One sentence on the FPGA resources and latency.}
+This paper modeled a ground-to-UAV SLIPT link through smog, with extinction that depends on both PM$_{2.5}$ and relative humidity and is added up along the beam through a moving plume. Fitted to four winters of Delhi airport data, the model predicts daytime visibility in a held-out winter with a median error of 18.5\%, and it shows that humidity lowers the smog level at which a sub-kilometer link fails by a factor of about 1.7. Because the best transmitter and receiver settings depend only on the received optical power, a 16-entry table gets close to the optimum under slow smog and old estimates, where learned controllers do worse. Under fast jitter with a 10~ms delay no controller does well, which points to the actuation delay as the thing to reduce. The split must be adjustable, because a fixed photodiode share $u$ costs $10\log_{10}(1/u)$~dB of link margin. On the XC7A35T, the whole receiver meets timing at 100~MHz with 35\% of the LUTs and 51\% of the DSP slices, and the controller path needs only about 540 LUTs and decides within 90~ns of each 1~ms window.
 
 Future work can add vertical profiles of PM$_{2.5}$ and humidity from ceilometer or radiosonde data instead of the Gaussian plume, error-correcting codes and bit loading per subcarrier, and flight tests of the FPGA receiver on a UAV in real smog.
 
