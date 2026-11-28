@@ -44,23 +44,22 @@ module evm_acc
         endcase
     endfunction
 
-    logic                  a_v, b_v, c_v, d_v;
+    logic                  a_v, b_v, b2_v, c_v, d_v, e_v, f_v;
     logic signed [34:0]    a_pr, a_pi;
     logic signed [Z_W-1:0] a_zr, a_zi, b_zr, b_zi;
     logic signed [50:0]    b_mr, b_mi;            // P*a*20724
+    logic signed [50:0]    b2_mr, b2_mi;          // extra register (DSP output pipeline)
+    logic signed [Z_W-1:0] b2_zr, b2_zi;
     logic signed [Z_W:0]   c_hr, c_hi, c_er, c_ei; // Zhat and e
     logic signed [Z_W:0]   d_hr, d_hi, d_er, d_ei; // after the q shift
     logic [63:0]           ss, es;
     logic [10:0]           ndec;
-    // 38 x 38 squares (76-bit); the sums are kept modulo 2^64, as in the golden model
-    logic signed [2*Z_W+1:0] p_hr, p_hi, p_er, p_ei;
+    // 38 x 38 squares (76-bit), registered twice so Vivado can use the DSP
+    // pipeline registers; the sums are kept modulo 2^64, as in the golden model
+    logic signed [2*Z_W+1:0] e_hr, e_hi, e_er, e_ei, f_hr, f_hi, f_er, f_ei;
     logic [63:0]             sq_s, sq_e;
-    assign p_hr = d_hr * d_hr;
-    assign p_hi = d_hi * d_hi;
-    assign p_er = d_er * d_er;
-    assign p_ei = d_ei * d_ei;
-    assign sq_s = p_hr[63:0] + p_hi[63:0];
-    assign sq_e = p_er[63:0] + p_ei[63:0];
+    assign sq_s = f_hr[63:0] + f_hi[63:0];
+    assign sq_e = f_er[63:0] + f_ei[63:0];
 
     function automatic logic signed [Z_W:0] rshift(input logic signed [Z_W:0] x, input logic [4:0] s);
         logic signed [Z_W+1:0] r;
@@ -74,7 +73,8 @@ module evm_acc
     always_ff @(posedge clk) begin
         if (!rst_n) begin
             q <= '0;
-            a_v <= 1'b0; b_v <= 1'b0; c_v <= 1'b0; d_v <= 1'b0;
+            a_v <= 1'b0; b_v <= 1'b0; b2_v <= 1'b0; c_v <= 1'b0; d_v <= 1'b0;
+            e_v <= 1'b0; f_v <= 1'b0;
             ss <= '0; es <= '0; ndec <= '0;
             out_valid <= 1'b0;
             q_out <= '0; ss_out <= '0; es_out <= '0;
@@ -93,11 +93,17 @@ module evm_acc
             b_zr <= a_zr;
             b_zi <= a_zi;
 
-            c_v  <= b_v;
-            c_hr <= (Z_W+1)'((b_mr + 51'sd32768) >>> 16);
-            c_hi <= (Z_W+1)'((b_mi + 51'sd32768) >>> 16);
-            c_er <= $signed({b_zr[Z_W-1], b_zr}) - (Z_W+1)'((b_mr + 51'sd32768) >>> 16);
-            c_ei <= $signed({b_zi[Z_W-1], b_zi}) - (Z_W+1)'((b_mi + 51'sd32768) >>> 16);
+            b2_v  <= b_v;
+            b2_mr <= b_mr;
+            b2_mi <= b_mi;
+            b2_zr <= b_zr;
+            b2_zi <= b_zi;
+
+            c_v  <= b2_v;
+            c_hr <= (Z_W+1)'((b2_mr + 51'sd32768) >>> 16);
+            c_hi <= (Z_W+1)'((b2_mi + 51'sd32768) >>> 16);
+            c_er <= $signed({b2_zr[Z_W-1], b2_zr}) - (Z_W+1)'((b2_mr + 51'sd32768) >>> 16);
+            c_ei <= $signed({b2_zi[Z_W-1], b2_zi}) - (Z_W+1)'((b2_mi + 51'sd32768) >>> 16);
 
             d_v  <= c_v;
             d_hr <= rshift(c_hr, q);
@@ -105,8 +111,16 @@ module evm_acc
             d_er <= rshift(c_er, q);
             d_ei <= rshift(c_ei, q);
 
+            e_v  <= d_v;
+            e_hr <= d_hr * d_hr;
+            e_hi <= d_hi * d_hi;
+            e_er <= d_er * d_er;
+            e_ei <= d_ei * d_ei;
+            f_v  <= e_v;
+            f_hr <= e_hr;  f_hi <= e_hi;  f_er <= e_er;  f_ei <= e_ei;
+
             out_valid <= 1'b0;
-            if (d_v) begin
+            if (f_v) begin
                 if (ndec == DEC_PER_FRAME - 1) begin
                     ss_out    <= ss + sq_s;
                     es_out    <= es + sq_e;

@@ -60,9 +60,9 @@ All 18 testbench tops pass in Icarus Verilog 12, bit-exact against the golden mo
 |---|---|---|
 | `tb_dc_accumulator` | 3 window sums | pass |
 | `tb_log2_unit` | 414 values | pass |
-| `tb_ctrl_step / dip / ramp / flight` | every stage of 90 / 70 / 480 / 40 000 decisions | pass; 5 clocks from `acc_valid` to the new command |
+| `tb_ctrl_step / dip / ramp / flight` | every stage of 90 / 70 / 480 / 40 000 decisions | pass; 8 clocks from `acc_valid` to the new command |
 | `tb_fft_*` (5 cases) | 64 outputs each | pass |
 | `tb_dp_*` (6 cases) | 6400 FFT outputs, channel estimate, 2976 Z values and decisions, errors and EVM per frame | pass |
-| `tb_chain` | 10 windows, 74 400 decisions, 50 frames | pass; 6 clocks from the last sample of a window to the command |
+| `tb_chain` | 10 windows, 74 400 decisions, 50 frames | pass; 9 clocks from the last sample of a window to the command |
 
 Not yet done: Vivado simulation, out-of-context synthesis and implementation, timing and power reports.

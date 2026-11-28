@@ -2,7 +2,7 @@
 // ============================================================================
 // controller_top -- power_sum -> log2_unit -> gain_index -> update_policy,
 // with lut_rom. One decision per acc_valid (once per 1 ms window); the new
-// commands appear 5 clocks after acc_valid, with cmd_valid.
+// commands appear 8 clocks after acc_valid, with cmd_valid.
 // dc_accumulator stays outside so tb_controller can feed acc directly.
 // ============================================================================
 module controller_top
