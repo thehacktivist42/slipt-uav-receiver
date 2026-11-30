@@ -48,6 +48,11 @@ S.~Tiwari, A.~K. Srivastava, D.~M. Chate, P.~D. Safai, D.~S. Bisht, M.~K.
   secondary aerosols on light extinction at {Delhi} during wintertime,''
   \emph{Atmospheric Environment}, vol.~92, pp. 60--68, 2014.
 
+\bibitem{ali2023alwc}
+U.~Ali, M.~Faisal, D.~Ganguly, M.~Kumar, and V.~Singh, ``Analysis of aerosol
+  liquid water content and its role in visibility reduction in {Delhi},''
+  \emph{Science of the Total Environment}, vol. 867, p. 161484, 2023.
+
 \bibitem{kasten1969visibility}
 F.~Kasten, ``Visibility forecast in the phase of pre-condensation,''
   \emph{Tellus}, vol.~21, no.~5, p. 631, 1969.
@@ -58,11 +63,6 @@ A.~K. Mandariya, A.~Ahlawat, M.~Haneef, N.~A. Baig, K.~Patel, J.~Apte,
   Hygroscopicity of size-selected aerosol particles in the heavily polluted
   urban atmosphere of {Delhi}: Impacts of chloride aerosol,'' \emph{Atmospheric
   Chemistry and Physics}, vol.~24, pp. 3627--3647, 2024.
-
-\bibitem{ali2023alwc}
-U.~Ali, M.~Faisal, D.~Ganguly, M.~Kumar, and V.~Singh, ``Analysis of aerosol
-  liquid water content and its role in visibility reduction in {Delhi},''
-  \emph{Science of the Total Environment}, vol. 867, p. 161484, 2023.
 
 \bibitem{kamatchi2025slipt}
 K.~Kamatchi, K.~Pillappan, V.~Angayarkanni, and P.~Krishnan, ``{SLIPT} enabled
@@ -76,34 +76,22 @@ L.~Sugiyama, P.~V. Trinh, and S.~Sugiura, ``{SLIPT}-enabled ground-to-{UAV}
   \emph{Proc. IEEE International Conference on Communications (ICC)}, Glasgow,
   UK, 2026.
 
-\bibitem{kim2001fog}
-I.~I. Kim, B.~McArthur, and E.~J. Korevaar, ``Comparison of laser beam
-  propagation at 785 nm and 1550 nm in fog and haze for optical wireless
-  communications,'' in \emph{Proc. SPIE 4214, Optical Wireless Communications
-  III}, 2001.
-
-\bibitem{khalid2024optical}
-H.~Khalid, M.~Sajid, M.~I. Cheema, and E.~Leitgeb, ``Optical signal attenuation
-  through smog in controlled laboratory conditions,'' \emph{Photonics},
-  vol.~11, no.~2, p. 172, 2024.
-
 \bibitem{diamantoulakis2017indoor}
 P.~D. Diamantoulakis and G.~K. Karagiannidis, ``Simultaneous lightwave
   information and power transfer ({SLIPT}) for indoor {IoT} applications,'' in
   \emph{Proc. IEEE Global Communications Conference (GLOBECOM)}, Singapore,
   2017, pp. 1--6.
 
-\bibitem{shi2019ofdmnoma}
-J.~Shi, Y.~Hong, R.~Deng, J.~He, L.-K. Chen, and G.-K. Chang, ``Demonstration
-  of real-time software reconfigurable dynamic power-and-subcarrier allocation
-  scheme for {OFDM-NOMA}-based multi-user visible light communications,''
-  \emph{Journal of Lightwave Technology}, vol.~37, no.~17, pp. 4401--4409,
-  2019.
-
 \bibitem{bodhaine1999rayleigh}
 B.~A. Bodhaine, N.~B. Wood, E.~G. Dutton, and J.~R. Slusser, ``On {Rayleigh}
   optical depth calculations,'' \emph{Journal of Atmospheric and Oceanic
   Technology}, vol.~16, pp. 1854--1861, 1999.
+
+\bibitem{kim2001fog}
+I.~I. Kim, B.~McArthur, and E.~J. Korevaar, ``Comparison of laser beam
+  propagation at 785 nm and 1550 nm in fog and haze for optical wireless
+  communications,'' in \emph{Proc. SPIE 4214, Optical Wireless Communications
+  III}, 2001.
 
 \bibitem{farid2007pointing}
 A.~A. Farid and S.~Hranilovic, ``Outage capacity optimization for free-space
@@ -142,11 +130,6 @@ S.~Dimitrov, S.~Sinanovic, and H.~Haas, ``Clipping noise in {OFDM}-based
   optical wireless communication systems,'' \emph{IEEE Transactions on
   Communications}, vol.~60, no.~4, pp. 1072--1081, 2012.
 
-\bibitem{fakidis2018gaas}
-J.~Fakidis, S.~Videv, H.~Helmers, and H.~Haas, ``0.5-{Gb/s} {OFDM}-based laser
-  data and power transfer using a {GaAs} photovoltaic cell,'' \emph{IEEE
-  Photonics Technology Letters}, vol.~30, no.~9, pp. 841--844, 2018.
-
 \bibitem{wpc2018gsr1048}
 {Ministry of Communications, Government of India}, ``Use of wireless access
   system including radio local area network in 5 {GHz} band (exemption from
@@ -163,11 +146,6 @@ C.~R. Valenta and G.~D. Durgin, ``Harvesting wireless power: Survey of
   systems,'' \emph{IEEE Microwave Magazine}, vol.~15, no.~4, pp. 108--120,
   2014.
 
-\bibitem{schmidl1997sync}
-T.~M. Schmidl and D.~C. Cox, ``Robust frequency and timing synchronization for
-  {OFDM},'' \emph{IEEE Transactions on Communications}, vol.~45, no.~12, pp.
-  1613--1621, 1997.
-
 \bibitem{iem_asos}
 \BIBentryALTinterwordspacing
 {Iowa Environmental Mesonet}, ``{ASOS}-{AWOS}-{METAR} data download,'' 2026,
@@ -181,11 +159,6 @@ T.~M. Schmidl and D.~C. Cox, ``Robust frequency and timing synchronization for
   management -- all india,'' 2026, hourly PM$_{2.5}$, station IGI Airport (T3),
   Delhi -- IITM. [Online]. Available: \url{https://airquality.cpcb.gov.in/ccr/}
 \BIBentrySTDinterwordspacing
-
-\bibitem{icao2018annex3}
-\emph{Annex 3 to the Convention on International Civil Aviation: Meteorological
-  Service for International Air Navigation}, 20th~ed., International Civil
-  Aviation Organization, 2018.
 
 \bibitem{wmo2018cimo}
 \emph{Guide to Instruments and Methods of Observation, Volume {I}: Measurement

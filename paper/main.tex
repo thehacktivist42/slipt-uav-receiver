@@ -29,37 +29,37 @@ f20240368@pilani.bits-pilani.ac.in}
 \maketitle
 
 \begin{abstract}
-A UAV can be powered by a laser beam from the ground, and the same beam can also carry data. This is called simultaneous lightwave information and power transfer (SLIPT). In cities with heavy smog, such as Delhi, the beam loses a large and changing part of its power to scattering and absorption by smoke particles. This loss, called extinction, depends on the PM$_{2.5}$ concentration and also on humidity, because the particles absorb water and grow. A SLIPT link with fixed settings either wastes power in clean air or loses the data link in smog. In this paper, the extinction is modeled from PM$_{2.5}$ and relative humidity, fitted to four winters of Delhi airport data, and added up along the beam. The transmitter bias, the modulation depth and the share of received light sent to a solar (PV) cell instead of the data photodiode are then chosen to maximize harvested power while keeping a minimum data rate. Since the best settings depend only on the received optical power, they fit in a 16-entry lookup table, which is used in a receiver designed for an Artix-7 FPGA and checked bit by bit against a fixed-point model. A Delhi case study shows the effect of smog, humidity, old channel estimates and pointing jitter, and shows that learned controllers do no better than the table under slow smog changes, although none of the controllers copes well with fast jitter and a 10~ms delay. On the smallest Artix-7 (XC7A35T), the receiver meets timing at 100~MHz using 35\% of the LUTs and 51\% of the DSP slices, and it has a new setting ready 90~ns after each 1~ms measurement window.
+An unmanned aerial vehicle (UAV) can be powered by a laser beam from the ground station, which simultaneously carries data for its operation. This phenomenon is known as simultaneous lightwave information and power transfer (SLIPT). Heavily polluted parts of the atmosphere, especially those including smog, such as parts of New Delhi, have observed a significant loss of SLIPT power due to scattering and absorption by smoke particles. This loss is known as extinction, and depends on PM$_{2.5}$ concentration as well as humidity, as smoke particles absorb water and grow in size. A SLIPT link with fixed settings either wastes power in clean air or loses the data link in smog. This paper models this extinction from PM$_{2.5}$ and relative humidity, fitted to meteorological data from the Delhi airport across four winters, added up along the beam. The harvested power is then maximised while maintaining a minimum data rate. This is done using the transmitter bias, modulation depth, and share of received light sent to a solar photovoltaic (PV) cell. A 16-entry lookup table is then utilized by a receiver designed for an Artix-7 FPGA and checked bit-by-bit against a fixed-point model. While none of the studied controllers cope well with fast jitter and a 10~ms delay, learned controllers do no better than the lookup table under slow smog changes. On the chosen Artix-7 part (XC7A35T) the receiver meets timing at 100~MHz using 35\% of the available LUTs and 51\% of the DSP slices, while the new setting is computed within 90~ns of each 1~ms measurement window.
 \end{abstract}
 
 \begin{IEEEkeywords}
 Energy harvesting, DCO-OFDM, FPGA, free-space optics, relative humidity, SLIPT, smog, UAV.
 \end{IEEEkeywords}
 
-% =====================================================================
 \section{Introduction}
 % =====================================================================
-\IEEEPARstart{T}{he} flight time of unmanned aerial vehicles (UAVs) is limited by their batteries, which restricts their use as flying base stations and relays~\cite{zhang2020dronefso}. A laser beam from a ground station can recharge a UAV in flight, and how best to use the received light depends on the channel~\cite{bashir2023laseruav}. In simultaneous lightwave information and power transfer (SLIPT), the same beam also carries data. The laser's intensity is varied around a constant level: the varying (AC) part carries the data, and the constant (DC) part is collected by a photovoltaic (PV) cell as power~\cite{diamantoulakis2018slipt,wang2015solar}.
+\IEEEPARstart{T}{he} use of unmanned aerial vehicles (UAVs) as flying base stations and relays is restricted by their limited battery capacities~\cite{zhang2020dronefso}. An alternative technique for powering and recharging these UAVs relies on using laser beams from ground stations~\cite{bashir2023laseruav}. When coupled with data transfer, it gives rise to the phenomenon of simultaneous lightwave information and power transfer (SLIPT). The laser's intensity is varied around a constant level: the varying (AC) part carries the data, and the constant (DC) part is collected by a photovoltaic (PV) cell as power~\cite{diamantoulakis2018slipt,wang2015solar}.
 
-A ground-to-UAV SLIPT system has three parts: a ground station whose laser intensity carries the data, a UAV receiver that divides the received light between a PV cell and a data photodiode, and a controller that keeps adjusting how the power is shared between energy and data~\cite{diamantoulakis2018slipt}. Such links are of interest in northern India, where crop-residue burning and city emissions cause dense smog every winter. In Delhi, the light extinction averaged 700~Mm$^{-1}$ in winter 2011--12~\cite{tiwari2014delhi}. Extinction is the total loss of light from the beam by scattering and absorption. It depends on the particle mass and also on the relative humidity (RH), because the particles absorb water and grow~\cite{kasten1969visibility,mandariya2024delhi}. Recent Delhi measurements show the scattering of the aerosol rising more than 3.5 times above 85\% RH~\cite{ali2023alwc}. The same smoke can therefore be harmless on a dry day and break the link on a humid one.
+A ground-to-UAV SLIPT system consists of three parts: a ground station whose laser intensity carries the power and data, a UAV receiver which carries out the division of the received light between a PV cell for power harvesting and a data photodiode, and a controller that adjusts the proportion of the power splitting~\cite{diamantoulakis2018slipt}. Crop-residue burning and city emissions cause dense smog every winter in parts of Northern India. New Delhi, the capital city, averaged light extinction of 700~Mm$^{-1}$ in the winter of 2011--12~\cite{tiwari2014delhi}. More recent Delhi measurements show the scattering of the aerosol rising more than 3.5$\times$ above 85\% RH~\cite{ali2023alwc}. Extinction, which is the total loss of light from the beam by scattering and absorption, depends on the particle mass as well as relative humidity (RH)~\cite{kasten1969visibility,mandariya2024delhi}. The same smoke can therefore be harmless on a dry day and break the link on a humid one.
 
-Ground-to-UAV SLIPT has been studied only recently. Earlier papers derived average harvested energy, outage probability and error rate under turbulence and pointing errors, for a direct link~\cite{kamatchi2025slipt} or for a link through an optical reconfigurable intelligent surface, a controllable mirror array that steers the beam around obstacles~\cite{sugiyama2026oris}. These studies use a fixed attenuation for each weather class, fix the splitting factors and the transmitter bias (for example $\tau=\rho=0.5$), and leave adaptive power allocation for future work~\cite{kamatchi2025slipt}. Attenuation models based on visibility~\cite{kim2001fog} and laboratory smog measurements~\cite{khalid2024optical} exist, but no SLIPT study models attenuation from PM$_{2.5}$ and humidity together. On the receiver side, solar panels that decode orthogonal frequency-division multiplexing (OFDM) data while harvesting~\cite{wang2015solar} and bias optimization for indoor links~\cite{diamantoulakis2017indoor} have been proposed, mainly indoors. FPGA optical OFDM transceivers have reached gigabit rates~\cite{shi2019ofdmnoma}, but only for data. The main difficulty for a UAV is that the settings must follow a channel that changes along the flight path, within the time available to an on-board receiver.
+The technology of ground-to-UAV SLIPT has been studied only recently. Past papers have derived average harvested energy, outage probability, error rate under turbulence, and pointing errors. These studies have been carried out for a direct link~\cite{kamatchi2025slipt} or a link through an optical reconfigurable surface, which is a controllable mirror array for navigating the beam~\cite{sugiyama2026oris}. They use fixed attenuation for each weather class, as well as fixed splitting factor and transmitter bias, leaving adaptive power allocation as future work~\cite{kamatchi2025slipt}. No prior SLIPT study models attenuation from PM$_{2.5}$ and humidity together. There have been past proposals for solar panels that decode orthogonal frequency-division multiplexing (OFDM) data while harvesting~\cite{wang2015solar}, and for bias optimization~\cite{diamantoulakis2017indoor}, albeit mostly for an indoor setting. The main difficulty for a UAV is that the settings must follow a transient channel that changes along the flight path, within the time available to an on-board receiver.
 
-This paper presents a smog-aware SLIPT model and receiver for ground-to-UAV laser links, in which the energy--data trade-off is updated every millisecond as the UAV flies through smoke. The contributions are as follows.
+This paper proposes a smog-aware SLIPT model and receiver for ground-to-UAV laser links, which updates the energy--data splitting trade-off every millisecond as the UAV flies through smoke. Following are the novel contributions:
 \begin{itemize}
-\item The extinction is modeled from PM$_{2.5}$ and RH, fitted and tested on four winters of Delhi airport data, and added up along the beam through a moving smoke plume.
-\item For a transmitter using DC-biased optical OFDM (DCO-OFDM), the DC bias, the modulation depth and the share of light sent to the PV cell are chosen to maximize harvested power with a minimum data rate. The best share can be written as a simple formula, and the best settings depend only on the received optical power, so they fit in a 16-entry table that hardware can read within 1~ms.
-\item The table is part of a receiver for an Artix-7 FPGA (XC7A35T) that also demodulates the data and estimates the received power. The receiver is checked bit by bit against a fixed-point model in simulation, meets timing at 100~MHz, and uses 35\% of the LUTs and 51\% of the DSP slices; the controller path alone needs about 540 LUTs and no DSP slices.
-\item Learned controllers (a Q-network, an adaptive neuro-fuzzy inference system, a multilayer perceptron and a spiking neural network) are compared with the table under slow smog changes, old channel estimates and fast pointing jitter.
+\item Extinction is modelled from PM$_{2.5}$ and relative humidity, fitted to meteorological data from the Delhi airport across four winters, added up along the beam.
+\item The transmitter uses DC-biased optical OFDM (DCO-OFDM), and the DC bias, modulation depth, and the share of light sent to the PV cell are chosen for maximum harvested power and minimum data rate.
+\item Since the most optimal settings depend only on the received optical power, they can fit in a single 16-entry lookup table that hardware can read within 1~ms.
+\item A receiver is designed for an Artix-7 FPGA (XC7A35T) for demodulating the data and estimating the received power. The lookup table is also a part of this receiver, which is checked bit-by-bit against a fixed-point model in simulation.
+\item The paper also includes a comparison of the proposed controller against learned controllers (a Q-network, an adaptive neuro-fuzzy inference system, a multilayer perceptron, and a spiking neural network) under slow smog changes, old channel estimates, and fast pointing jitter.
 \end{itemize}
 
-Section~\ref{sec:channel} models the smog channel. Section~\ref{sec:opt} models the SLIPT transceiver and sets up the optimization. Section~\ref{sec:lut} derives the lookup-table controller, and Section~\ref{sec:hw} describes the FPGA receiver. Section~\ref{sec:results} gives the validation and case-study results, and Section~\ref{sec:conclusion} concludes the paper.
+Section~\ref{sec:channel} models the smog channel, Section~\ref{sec:opt} models the SLIPT transceiver and sets up the optimization, Section~\ref{sec:lut} derives the lookup-table controller, while Section~\ref{sec:hw} describes the FPGA receiver. Section~\ref{sec:results} gives the validation and case-study results, and Section~\ref{sec:conclusion} provides a conclusion to the paper.
 
 % =====================================================================
 \section{Smog Channel Model}
 \label{sec:channel}
 % =====================================================================
-Fig.~\ref{fig:system} shows the link. A ground station sends an 850~nm laser beam carrying DCO-OFDM data to a UAV flying 0.4--1.2~km away at a height of 50--120~m. On its way, the beam passes through smoke whose PM$_{2.5}$ concentration and humidity change along the path. At the UAV, a variable beam splitter sends a fraction $\rho$ of the received light to a PV cell and the rest to a photodiode that receives the data, as in power-splitting SLIPT receivers~\cite{kamatchi2025slipt,sugiyama2026oris}. An FPGA demodulates the data and estimates the received optical power. Every 1~ms it sets $\rho$ and chooses the transmitter's DC bias and modulation depth, which are sent back to the ground station over a radio-frequency (RF) link. The RF link also carries the data when the optical link fails.
+The ground-to-UAV link through smog is given in Fig.~\ref{fig:system}. A ground station sends an 850~nm laser beam carrying DCO-OFDM data to a UAV flying 0.4--1.2~km away at a height of 50--120~m. The beam is affected by smoke whose PM$_{2.5}$ concentration and humidity change along the path. A variable beam splitter at the UAV sends a fraction $\rho$ of the received light to a PV cell and the rest to a photodiode that receives the data~\cite{kamatchi2025slipt,sugiyama2026oris}. The data is then demodulated by an FPGA, which also estimates the received optical power. Every 1~ms it sets $\rho$ and chooses the transmitter's DC bias and modulation depth, which are sent back to the ground station over a radio-frequency (RF) link. The RF link also carries the data when the optical link fails.
 
 \begin{figure}[t]
 \centering
@@ -83,27 +83,27 @@ Fig.~\ref{fig:system} shows the link. A ground station sends an 850~nm laser bea
 \label{fig:system}
 \end{figure}
 
-The channel changes on two time scales. The slow part (geometry and smog) is updated every 20~ms, which is every 6--10~cm of flight at 3--5~m/s. The fast part (pointing jitter) is updated every 1~ms, the decision period. The delay between a decision and its effect at the transmitter (RF command link, decoding and laser driver) is a design value, since no ground station was built: the command applies one 20~ms sample later in the slow-channel study, 10~ms later in the fast-fading study, and in the next 1~ms window in the fixed-point receiver model.
+The channel changes on two time scales: geometry and smog measurements are updated every 20~ms (every 6--10~cm of flight at 3--5~m/s), while the pointing jitter is updated every 1~ms. The delay between a decision and its effect at the transmitter is a design value, since no ground station was built as part of this project. The command applies one 20~ms sample later in the slow-channel study, 10~ms later in the fast-fading study, and in the next 1~ms window in the fixed-point receiver model.
 
-\subsection{Extinction of a Uniform Smog Path}
+\subsection{Extinction of Uniform Smog Path}
 \label{sec:ext}
-The extinction coefficient at 550~nm is modeled as
+The extinction coefficient, $b_{\mathrm{ext}}$, at 550~nm is modelled as:
 \begin{equation}
 b_{\mathrm{ext}} = 10^{-3}\, Q_{\mathrm{ext}}\, (1-\mathrm{RH})^{-g}\, \mathrm{PM}_{2.5} + b_{\mathrm{R}},
 \label{eq:bext}
 \end{equation}
-with PM$_{2.5}$ in \textmu g/m$^3$ and $b_{\mathrm{ext}}$ in km$^{-1}$. $Q_{\mathrm{ext}}$ is the extinction per unit mass of dry particles in m$^2$/g, and the factor $10^{-3}$ converts m$^2$/g $\times$ \textmu g/m$^3$ into km$^{-1}$. The term $(1-\mathrm{RH})^{-g}$ is the growth of the particles with humidity, in the form used by Kasten~\cite{kasten1969visibility}; it equals 1 for dry air. $b_{\mathrm{R}} = 0.0115$~km$^{-1}$ is scattering by the air itself (Rayleigh scattering) at 550~nm~\cite{bodhaine1999rayleigh}. Fitting~\eqref{eq:bext} to Delhi data (Section~\ref{sec:valid}) gives $Q_{\mathrm{ext}} = 12.2$~m$^2$/g and $g = 0.25$. Delhi measurements show weaker water uptake during biomass burning~\cite{mandariya2024delhi}, so a single value of $g$ may overestimate the attenuation in those periods.
+with PM$_{2.5}$ in \textmu g/m$^3$ and $b_{\mathrm{ext}}$ in km$^{-1}$. $Q_{\mathrm{ext}}$ is the extinction per unit mass of dry particles in m$^2$/g, converted to km$^{-1}$ by a factor of $10^{-3}$. The term $(1-\mathrm{RH})^{-g}$ models the growth of the particles with humidity~\cite{kasten1969visibility}, and equals unity for completely dry air. $b_{\mathrm{R}} = 0.0115$~km$^{-1}$ represents Rayleigh scattering at 550~nm~\cite{bodhaine1999rayleigh}. Fitting~\eqref{eq:bext} to Delhi data (Section~\ref{sec:valid}) gives $Q_{\mathrm{ext}} = 12.2$~m$^2$/g and $g = 0.25$. A single value of $g$ may overestimate the attenuation during the periods of biomass burning, as Delhi measurements show weaker water uptake at that time~\cite{mandariya2024delhi}.
 
-To move from 550~nm to the laser wavelength, the Kim model~\cite{kim2001fog} is used. With the visibility $V = 3.912/b_{\mathrm{ext}}$ (km, Koschmieder relation with a 2\% contrast threshold), the extinction at wavelength $\lambda$ (nm) is
+To move from 550~nm to the laser wavelength of 850~nm, the Kim model~\cite{kim2001fog} is used. The extinction at wavelength $\lambda$ (nm) is modelled as:
 \begin{equation}
 \gamma(\lambda) = \frac{3.912}{V}\left(\frac{\lambda}{550}\right)^{-p(V)},
 \label{eq:kim}
 \end{equation}
-where $p=1.6$ for $V>50$~km, $1.3$ for $6<V\le 50$~km, $0.16V+0.34$ for $1<V\le 6$~km, $V-0.5$ for $0.5<V\le 1$~km, and $0$ for $V\le 0.5$~km. The value $p=0$ was proposed for fog, whose droplets are large. Smog particles are smaller, so the real extinction at 850~nm is probably lower than at 550~nm, and $p=0$ is on the safe side.
+where $V = 3.912/b_{\mathrm{ext}}$ is the visibility, $p=1.6$ for $V>50$~km, $1.3$ for $6<V\le 50$~km, $0.16V+0.34$ for $1<V\le 6$~km, $V-0.5$ for $0.5<V\le 1$~km, and $0$ for $V\le 0.5$~km. Since fog has large droplets, the value $p=0$ was proposed. $p=0$ also works for smog particles, which are smaller, rendering the real extinction at 850~nm lower than that at 550~nm.
 
 \subsection{Smoke Plume}
 \label{sec:plume}
-The PM$_{2.5}$ field is a simple Gaussian-shaped smoke cloud that drifts with the wind, on top of a background level:
+The PM$_{2.5}$ field is modelled as a simple Gaussian-shaped smoke cloud that drifts with the wind, on top of a background level. It is given by
 \begin{equation}
 \begin{split}
 \mathrm{PM}_{2.5}(x,y,z,t) &= C_{\mathrm{bg}} + C_{\max}\, e^{-z^2/(2\sigma_z^2)} \\
@@ -111,26 +111,26 @@ The PM$_{2.5}$ field is a simple Gaussian-shaped smoke cloud that drifts with th
 \end{split}
 \label{eq:plume}
 \end{equation}
-where the center $(x_c(t),y_c(t))$ moves with the wind. This is a test field, not a solution of the dispersion equations. Since the beam passes through the smoke on its way to the UAV, the extinction must be added up along the whole path, not only taken at the UAV. The straight path of length $d$ from the station to the UAV is divided into $N=40$ equal pieces. At the middle $\mathbf{s}_n$ of each piece,~\eqref{eq:plume} gives the PM$_{2.5}$, and~\eqref{eq:bext} and~\eqref{eq:kim} give $\gamma(\mathbf{s}_n)$. The transmittance of the path is then
+where the center $(x_c(t),y_c(t))$ moves with the wind. The extinction must be added up along the whole path, as opposed to only being taken at the UAV, as the beam passes through the smoke on its way to the UAV. The straight path of length $d$ from the station to the UAV is divided into $N=40$ equal pieces. At the middle $\mathbf{s}_n$ of each piece,~\eqref{eq:plume} gives the PM$_{2.5}$, and~\eqref{eq:bext} and~\eqref{eq:kim} give $\gamma(\mathbf{s}_n)$. The transmittance of the path is given by:
 \begin{equation}
 h_{\mathrm{atm}} = \exp\!\Big(-\frac{d}{N}\sum_{n=1}^{N} \gamma(\mathbf{s}_n)\Big),
 \label{eq:hatm}
 \end{equation}
-which is the midpoint-rule value of $\exp(-\int_0^d \gamma\, d\ell)$. Using only the concentration at the UAV would miss the smoke between the station and the UAV, which matters most when the UAV is outside the plume.
+which is the midpoint-rule value of $\exp(-\int_0^d \gamma\, d\ell)$. If only the concentration at the UAV is considered, it would not account for the smoke between the station and the UAV, which matters most when the UAV is outside the plume.
 
 \subsection{Received Power}
 \label{sec:link}
-The received optical power is
+The received optical power is given by
 \begin{equation}
 P_r = P_t\, \eta_t \eta_r\, h_{\mathrm{atm}}\, h_{\mathrm{geo}}\, h_{\mathrm{p}}\, h_{\mathrm{t}},
 \label{eq:pr}
 \end{equation}
-where $\eta_t$ and $\eta_r$ are the optics efficiencies, $h_{\mathrm{geo}}$ is the fraction of the beam collected by the aperture, $h_{\mathrm{p}}$ is the loss from pointing error, and $h_{\mathrm{t}}$ is turbulence. The beam is Gaussian with radius $w(d) = w_0 + \theta_{\mathrm{div}} d/2$, where $\theta_{\mathrm{div}}$ is the full divergence angle. A circular aperture of radius $a=\sqrt{A_r/\pi}$ whose center is a distance $r_{\mathrm{p}}$ from the beam center collects~\cite{farid2007pointing}
+where $\eta_t$ and $\eta_r$ represent the transmitted and received optics efficiencies, $h_{\mathrm{geo}}$ denotes the fraction of the beam collected by the aperture, $h_{\mathrm{p}}$ is the loss from pointing error, and $h_{\mathrm{t}}$ represents turbulence. The beam is modelled as Gaussian with radius $w(d) = w_0 + \theta_{\mathrm{div}} d/2$, where $\theta_{\mathrm{div}}$ denotes the full divergence angle. A circular aperture of radius $a=\sqrt{A_r/\pi}$ whose center is a distance $r_{\mathrm{p}}$ from the beam center collects~\cite{farid2007pointing}
 \begin{equation}
 h_{\mathrm{geo}}h_{\mathrm{p}} = \mathrm{erf}^2(v)\, \exp\!\left(-\frac{2r_{\mathrm{p}}^2}{w_{\mathrm{eq}}^2}\right), \quad v = \frac{\sqrt{\pi}\,a}{\sqrt{2}\,w},
 \label{eq:farid}
 \end{equation}
-where $w_{\mathrm{eq}}$ is the equivalent beam width given in~\cite{farid2007pointing}. For $a \ll w$, $\mathrm{erf}^2(v) \approx 2a^2/w^2$, twice the area ratio $A_r/(\pi w^2)$ that a flat beam would give. In each flight the UAV moves in a straight line, and its speed, height, heading, plume and humidity are drawn at random from the ranges in Table~\ref{tab:params}.
+where $w_{\mathrm{eq}}$ is the equivalent beam width~\cite{farid2007pointing}. For $a \ll w$, $\mathrm{erf}^2(v) \approx 2a^2/w^2$. The UAV moves in a straight line in each flight, with its speed, height, heading, plume, and humidity being drawn at random from the ranges in Table~\ref{tab:params}.
 
 \begin{table}[t]
 \caption{Smog Channel and SLIPT Link Parameters}
@@ -162,39 +162,39 @@ $\mathcal{R}_{\mathrm{PV}}$\textsuperscript{\ddag} & 0.5 & A/W & $\tau_{\mathrm{
 
 \subsection{Fast Fading}
 \label{sec:fast}
-Hovering and tracking errors move the beam center by $r_{\mathrm{p}}$, which reduces the power through~\eqref{eq:farid}~\cite{singh2022hovering}. Each axis of this movement is modeled as a damped oscillation at frequency $f_{\mathrm{j}}$ with residual angle $\theta_{\mathrm{j}}$. Turbulence $h_{\mathrm{t}}$ is a log-normal variable with mean 1, whose variance is the plane-wave scintillation index for weak to strong turbulence, reduced by aperture averaging~\cite{andrews2005laser}. For the $C_n^2$ and distances in Table~\ref{tab:params}, the Rytov variance is 0.04--2.8, so the strongest cases are beyond weak turbulence, where the aperture-averaging formula is only approximate. Turbulence is often the main fast-fading term on long FSO links~\cite{kaushal2017optical}, but here the 11~cm aperture reduces the scintillation index by a factor of 36--130, to about 0.03 or less. A fade of 1.8~dB is then exceeded only 1\% of the time, so pointing jitter is the main fast-fading term.
+The power through~\eqref{eq:farid} is reduced by hovering and tracking errors, which cause the beam to move the beam center by $r_{\mathrm{p}}$~\cite{singh2022hovering}. Each axis of this movement is modeled as a damped oscillation at frequency $f_{\mathrm{j}}$ with residual angle $\theta_{\mathrm{j}}$. The variance of turbulence ($h_{\mathrm{t}}$), which is a log-normal variable with mean 1, is the plane-wave scintillation index for weak to strong turbulence, reduced by aperture averaging~\cite{andrews2005laser}. For the $C_n^2$ and distances in Table~\ref{tab:params}, the Rytov variance is 0.04--2.8, so the strongest cases are beyond weak turbulence. In such cases, the aperture-averaging formula is only approximate. On long FSO links, turbulence is often the main fast-fading term~\cite{kaushal2017optical}. However, in this case, the 11~cm aperture reduces the scintillation index by a factor of 36--130, to about 0.03 or less. Only about 1\% of the time, a fade of 1.8~dB is exceeded, rendering pointing jitter as the main fast-fading term.
 
 % =====================================================================
 \section{SLIPT Transceiver Model and Optimization}
 \label{sec:opt}
 % =====================================================================
-This section adds the transceiver to the channel model: (i) a DCO-OFDM transmitter with adjustable bias and modulation depth, (ii) a receiver in which a beam splitter divides the light between a PV cell and a photodiode, and (iii) an RF command link. It then sets up the optimization of the transmitter and receiver settings.
+The SLIPT transceiver comprises the following elements: (i) a DCO-OFDM transmitter with adjustable bias and modulation depth, (ii) a receiver in which a beam splitter divides the light between a PV cell and a photodiode, and (iii) an RF command link.
 
 \subsection{DCO-OFDM Transmitter and Split Receiver}
-The laser output is $P_t(t) = \mathrm{clip}\big(B + x(t),\, 0,\, P_{\mathrm{peak}}\big)$, where $B$ is the DC bias, $x(t)$ is the real DCO-OFDM signal, which is close to Gaussian with zero mean and standard deviation $\sigma$, and $P_{\mathrm{peak}}$ is the maximum laser power~\cite{kamatchi2025slipt}. Clipping a Gaussian signal scales it by a factor $K$ and adds an uncorrelated clipping noise of variance $\sigma_c^2$ (Bussgang theorem)~\cite{dimitrov2012clipping}:
+The laser output is modelled as $P_t(t) = \mathrm{clip}\big(B + x(t),\, 0,\, P_{\mathrm{peak}}\big)$, where $B$ is the DC bias, $x(t)$ is the real DCO-OFDM signal, which is close to Gaussian with zero mean and standard deviation $\sigma$, and $P_{\mathrm{peak}}$ is the maximum laser power~\cite{kamatchi2025slipt}. As per the Bussgang theorem, clipping a Gaussian signal scales it by a factor $K$, while adding an uncorrelated clipping noise of variance $\sigma_c^2$~\cite{dimitrov2012clipping}. This is modelled as:
 \begin{equation}
 K = \Phi\!\left(\frac{P_{\mathrm{peak}}-B}{\sigma}\right) - \Phi\!\left(-\frac{B}{\sigma}\right),
 \label{eq:bussgang}
 \end{equation}
-where $\Phi$ is the standard normal distribution function. Let $h = P_r/P_t$ be the channel gain from~\eqref{eq:pr}. The beam splitter sends $\rho$ of the received light to the PV cell and $u = 1-\rho$ to the photodiode. The PV cell, of responsivity $\mathcal{R}_{\mathrm{PV}}$, gives the current $I_{\mathrm{DC}} = \mathcal{R}_{\mathrm{PV}}\, \rho\, h\, \mathbb{E}[P_t]$ and harvests~\cite{diamantoulakis2017indoor}
+where $\Phi$ is the standard normal distribution function. Let $h = P_r/P_t$ be the channel gain from~\eqref{eq:pr}. $\rho$ of the received light is sent by the beam splitter to the PV cell, while $u = 1-\rho$ is sent to the photodiode. The PV cell, of responsivity $\mathcal{R}_{\mathrm{PV}}$, gives the current $I_{\mathrm{DC}} = \mathcal{R}_{\mathrm{PV}}\, \rho\, h\, \mathbb{E}[P_t]$ and harvests~\cite{diamantoulakis2017indoor}
 \begin{equation}
 P_{\mathrm{EH}} = F\, I_{\mathrm{DC}}\, V_t \ln\!\left(1 + \frac{I_{\mathrm{DC}}}{I_0}\right),
 \label{eq:pv}
 \end{equation}
-where $F$ is the fill factor, $V_t$ is the thermal voltage and $I_0$ is the dark saturation current. The photodiode, of responsivity $\mathcal{R}$, receives the data. Its SNR includes shot noise (with ambient light $P_{\mathrm{amb}}$), thermal noise and clipping noise:
+where $F$ denotes the fill factor, $V_t$ denotes the thermal voltage and $I_0$ is the dark saturation current. The data is then received by the photodiode, with responsivity $\mathcal{R}$. The SNR for the photodiode includes shot noise (with ambient light $P_{\mathrm{amb}}$), thermal noise, and clipping noise, and is modelled as:
 \begin{equation}
 \mathrm{SNR} = \frac{(\mathcal{R} u h K \sigma)^2}{\mathcal{R} u (h\,\mathbb{E}[P_t] + P_{\mathrm{amb}})\, q B_{\mathrm{w}} + \frac{2 k_B T B_{\mathrm{w}}}{R_L} + (\mathcal{R} u h)^2 \sigma_c^2},
 \label{eq:snr}
 \end{equation}
-where $B_{\mathrm{w}}$ is the sample rate and $R_L$ the load resistance. The signal is real, so it occupies only the band from 0 to $B_{\mathrm{w}}/2$, and the shot noise $2q I\,(B_{\mathrm{w}}/2)$ and thermal noise $4k_BT(B_{\mathrm{w}}/2)/R_L$ are taken over that band. The highest data rate, ignoring the cyclic prefix and unused subcarriers, is
+where $B_{\mathrm{w}}$ is the sample rate and $R_L$ the load resistance. The signal is real, so it occupies only the band from 0 to $B_{\mathrm{w}}/2$, and the shot noise $2qI\,(B_{\mathrm{w}}/2)$ and thermal noise $4k_BT(B_{\mathrm{w}}/2)/R_L$ are taken over that band. The highest data rate is
 \begin{equation}
 R = \frac{B_{\mathrm{w}}}{2}\log_2(1+\mathrm{SNR}).
 \label{eq:rate}
 \end{equation}
-Using two devices lets the photodiode be small and fast while the PV cell is large. A single PV cell that harvests and also receives the data would need the full signal bandwidth. A 1~mm GaAs PV cell has reached a 3-dB bandwidth of 24.5~MHz~\cite{fakidis2018gaas}, but a cell that fills the 0.01~m$^2$ aperture is about $10^4$ times larger in area, and its capacitance grows with area. The split is set by a variable beam splitter made of a liquid-crystal retarder and a polarizing beam splitter. Such a retarder (Thorlabs LCC1513-B, 10~mm aperture, 650--1050~nm) switches in 0.69~ms in one direction and 28~ms in the other~\cite{thorlabs_lcc}, so the received beam is focused down before the splitter. The retarder is mounted so that the fast direction sends more light to the photodiode.
+which ignores the cyclic prefix and unused subcarriers. The photodiode can be small and fast while the PV cell is large, by virtue of using two devices. The variable beam splitter, which decides the splitting ratio, is made of a liquid-crystal retarder and a polarizing beam splitter. The received beam is focused down before the splitter, as such a retarder (Thorlabs LCC1513-B, 650--1050~nm) has an aperture of only 10~mm. It switches in 0.69~ms in one direction, and 28~ms in the other~\cite{thorlabs_lcc}. The retarder is mounted so that the fast direction sends more light to the photodiode.
 
 \subsection{Rate-Constrained Optimization}
-For each channel state, the bias, modulation depth and split are chosen as
+The bias, modulation depth, and splitting ratio for each channel state are defined as
 \begin{equation}
 \begin{split}
 \max_{B,\,\sigma,\,\rho}\;\; & P_{\mathrm{EH}}(B,\sigma,\rho;h) \\
@@ -203,18 +203,18 @@ For each channel state, the bias, modulation depth and split are chosen as
 \end{split}
 \label{eq:opt}
 \end{equation}
-There are two trade-offs. A higher bias gives more mean power to harvest but leaves less room for the signal before clipping, which lowers $K$ and raises $\sigma_c^2$. A larger $\rho$ sends more light to the PV cell and less to the photodiode. For fixed $(B,\sigma)$, the condition $\mathrm{SNR} \ge S = 2^{2R_{\min}/B_{\mathrm{w}}}-1$ is a quadratic inequality in $u$, so the smallest $u$ (largest $\rho$) is the positive root of a quadratic. Problem~\eqref{eq:opt} then needs only a search over $(B,\sigma)$. A solution exists only if $K^2\sigma^2 > S\sigma_c^2$, that is, if clipping noise alone does not keep the SNR below $S$.
+This leads to two trade-offs. A higher bias gives more mean power to harvest but leaves less room for the signal before clipping, thus lowering $K$ and raising $\sigma_c^2$. A larger $\rho$ permits more light to be sent to the PV cell and less to the photodiode. For a fixed $(B,\sigma)$, a quadratic inequality arises as $\mathrm{SNR} \ge S = 2^{2R_{\min}/B_{\mathrm{w}}}-1$. Thus, the smallest $u$ (largest $\rho$) is the positive root of this quadratic inequality. Equation~\eqref{eq:opt} then needs only a search over $(B,\sigma)$, for which a solution exists only if $K^2\sigma^2 > S\sigma_c^2$ (clipping noise alone does not keep the SNR below $S$).
 
 \subsection{Command Link}
-The RF link uses the license-free 5725--5875~MHz band~\cite{wpc2018gsr1048}, where the equivalent isotropic radiated power is limited to 36~dBm~\cite{tec2021wifi}. With 10~dBi antennas, the received RF power at 0.4--1.2~km is in the nanowatt range. This is enough for command data but far below the level at which practical rectennas start to work~\cite{valenta2014harvesting}, so RF is not used for power.
+The license-free 5725--5875~MHz band is utilized by the RF link~\cite{wpc2018gsr1048}, and the equivalent isotropic radiated power is limited to 36~dBm~\cite{tec2021wifi}. The RF link is not utilized for power, as the received power from the 10~dBi antennas at 0.4--1.2~km is in the nanowatt range, which is not enough to sustain practical rectennas~\cite{valenta2014harvesting}.
 
 % =====================================================================
-\section{Lookup-Table Controller}
+\section{Lookup Table Controller}
 \label{sec:lut}
 % =====================================================================
-Solving~\eqref{eq:opt} by search every 1~ms is too slow for small hardware. However, \eqref{eq:opt} depends on the channel only through $h$ (and $P_{\mathrm{amb}}$, which is taken as zero), so its solution $(B^\ast,\sigma^\ast,\rho^\ast)$ is a function of the received optical power alone. It can be computed offline and stored in a table indexed by the measured gain. Each bin stores the solution for its lower edge, so a gain anywhere in the bin still meets the rate. With $P_{\mathrm{peak}}=2$~W, $B_{\mathrm{w}}=20$~MHz and $R_{\min} = 50$~Mb/s (SNR $\ge 14.9$~dB), the rate can be met for $h$ above $-58.0$~dB. A 16-entry table with equal bins from $-57.5$ to $-15$~dB reached 99.6\% of the optimal harvested energy over that range, with no rate violations. Its loss is largest just above the outage threshold, where very little power is harvested.
+Smaller hardware is too slow for solving~\eqref{eq:opt} every 1~ms. However, since~\eqref{eq:opt} depends on the channel only through $h$, its solution reduces to a function of the received optical power alone, which can be computed offline and stored in a table indexed by the measured gain. With $P_{\mathrm{peak}}=2$~W, $B_{\mathrm{w}}=20$~MHz and $R_{\min}=50$~Mb/s (SNR $\ge 14.9$~dB), the rate can be met for $h$ above $-58.0$~dB. A 16-entry lookup table with equal bins from $-57.5$ to $-15$~dB reached 99.6\% of the optimal harvested energy over that range. The loss is largest just above the outage threshold.
 
-For the controller study of Section~\ref{sec:results}, a simpler receiver model is used, with the transmitter settings fixed. The photodiode receives single-carrier intensity modulation with index $m$, so $\mathrm{SNR} = (m\mathcal{R}P_{\mathrm{ID}})^2/2 \,/\, (2q\mathcal{R}P_{\mathrm{ID}}B_{\mathrm{w}} + 4k_BTB_{\mathrm{w}}/R_L)$ and $R = B_{\mathrm{w}}\log_2(1+\mathrm{SNR})$, where $P_{\mathrm{ID}} = (1-\rho)P_r$. Let $P_{\mathrm{ID}}^{\min}$ be the photodiode power that just gives $R_{\min}$ (the positive root of a quadratic). Since harvested power rises with $\rho$ and the rate falls with it, the best split is
+A simpler receiver with fixed transmitter settings is used for the controller study of Section~\ref{sec:results}. Single-carrier intensity modulation with index $m$ is received by the photodiode, with its SNR given by $\mathrm{SNR} = (m\mathcal{R}P_{\mathrm{ID}})^2/2 \,/\, (2q\mathcal{R}P_{\mathrm{ID}}B_{\mathrm{w}} + 4k_BTB_{\mathrm{w}}/R_L)$ and $R = B_{\mathrm{w}}\log_2(1+\mathrm{SNR})$, where $P_{\mathrm{ID}} = (1-\rho)P_r$. The best split is given by
 \begin{equation}
 \rho^\ast =
 \begin{cases}
@@ -223,18 +223,18 @@ For the controller study of Section~\ref{sec:results}, a simpler receiver model 
 \end{cases}
 \label{eq:rhostar}
 \end{equation}
-With $m=0.5$, $R_L=50~\Omega$ and $R_{\min}=150$~Mb/s, $P_{\mathrm{ID}}^{\min} = 6.2$~\textmu W ($-22.1$~dBm). Equation~\eqref{eq:rhostar} is exact and cheap, so it is used as the reference for the controllers in Section~\ref{sec:results}.
+where $P_{\mathrm{ID}}^{\min}$ is the photodiode power that just gives $R_{\min}$ (the positive root of a quadratic). $P_{\mathrm{ID}}^{\min} = 6.2$~\textmu W ($-22.1$~dBm) can be derived using $m=0.5$, $R_L=50~\Omega$ and $R_{\min}=150$~Mb/s. This is used as reference for the controllers in Section~\ref{sec:results}.
 
-The split must be adjustable. In~\eqref{eq:snr} (with $P_{\mathrm{amb}}=0$), and in the single-carrier model, the SNR depends on $u$ and $h$ only through their product $uh$. A fixed photodiode share $u$ therefore raises the weakest usable gain by $10\log_{10}(1/u)$~dB: 20~dB for a 1\% tap and 10~dB for a 10\% tap. In 60 simulated flights, a fixed 1\% tap harvested 99.2\% of the energy of the adaptive split but missed the rate in 54\% of the samples where the adaptive split met it. A 20\% tap reduced this to 12\%, but harvested only 79\%.
+The splitting ratio must be adjustable. In the single-carrier model, the SNR depends on $u$ and $h$ only through their product $uh$. A fixed photodiode share $u$ therefore raises the weakest usable gain by $10\log_{10}(1/u)$~dB.
 
 % =====================================================================
 \section{FPGA Receiver}
 \label{sec:hw}
 % =====================================================================
 \subsection{Receiver and Controller Datapath}
-Fig.~\ref{fig:hw} shows the receiver. It runs from one 100~MHz clock, and the photodiode is sampled at 20~MS/s (one sample every 5 clocks) by a 16-bit ADC. A frame has a preamble, a training symbol and 48 data symbols, each with 64 samples plus a 16-sample cyclic prefix. Subcarriers 1--31 carry Gray-coded 16-QAM and 33--63 are their mirror images, so the signal is real. The modem therefore carries $31 \times 4$~bits every 4~\textmu s, or 31~Mb/s before the preamble and training overhead, which is below the 50~Mb/s rate bound of Section~\ref{sec:lut}. Frames are assumed to be aligned; preamble-based synchronization~\cite{schmidl1997sync} is left for later work. The data path removes the cyclic prefix and computes a 64-point radix-2 FFT with the author's single-path delay feedback design, used unchanged with 24-bit data and 16-bit twiddle factors. Each symbol's 64 samples are collected in a small buffer and sent to the FFT in one burst at the 100~MHz clock, so the FFT runs at full rate and is idle for 336 of every 400 clocks. The channel is estimated from the training symbol by a sign flip on each subcarrier, smoothed over neighboring subcarriers, and the data are equalized by multiplying with the conjugate of the estimate. The 16-QAM decision thresholds are scaled by $|H_k|^2$, so no divider is needed.
+Fig.~\ref{fig:hw} represents the receiver, which is run by one 100~MHz clock, and the photodiode is sampled at one sample every 5 clocks by a 16-bit analog-to-digital converter (ADC). A frame consists of the following elements: a preamble, followed by a training symbol and 48 data symbols. Each data symbol comprises 64 samples and a 16-sample cyclic prefix. Subcarriers 1--31 carry Gray-coded 16-QAM, while 33--63 are their mirror images, rendering the signal real. The data rate of the modem thus becomes 31~Mb/s ($31\times4$~bits every 4~\textmu s), which is below the 50~Mb/s bound established in Section~\ref{sec:lut}. Frames are assumed to be aligned. The data path removes the cyclic prefix and computes a 64-point radix-2 FFT, which is the author's custom design based on single-path delay feedback (SDF), used unchanged with 24-bit data and 16-bit twiddle factors. For each symbol, the 64 samples are collected in a small buffer and sent to the FFT, which runs at full rate and is idle for 336 of every 400 clock cycles. The 16-QAM decision thresholds are scaled by $|H_k|^2$.
 
-The controller path needs no FFT. Every 1~ms it sums the 20\,000 photodiode samples and reads the PV current, and estimates the received power as $P_r = I_{\mathrm{PV}}/\mathcal{R}_{\mathrm{PV}} + I_{\mathrm{PD}}/\mathcal{R}$, which does not divide by $\rho$ and still works when all light goes to the PV cell. A leading-one detector and a 32-entry table give $\log_2 P_r$, and subtracting the stored $\log_2 \mathbb{E}[P_t]$ of the current setting gives $\log_2 h$. Comparing it with the 16 stored bin edges gives the table index. All rounding errs toward a weaker channel, so the rate is protected. The bias and depth follow the index every 1~ms. The split moves down at once when the channel weakens, but moves up only after the index has been higher for 30~ms, longer than the 28~ms slow switching time of the splitter. Moving down uses the splitter's fast direction (0.69~ms).
+Every 1~ms, the controller path sums the 20\,000 photodiode samples and reads the PV current. It also estimates the received power as $P_r = I_{\mathrm{PV}}/\mathcal{R}_{\mathrm{PV}} + I_{\mathrm{PD}}/\mathcal{R}$. $\log_2 P_r$ is determined by a leading-one detector and a 32-entry table, and $\log_2 h$ is determined by subtracting the stored $\log_2 \mathbb{E}[P_t]$ value. The bias and depth follow the index every 1~ms.
 
 \begin{figure}[t]
 \centering
@@ -263,26 +263,20 @@ The controller path needs no FFT. Every 1~ms it sums the 20\,000 photodiode samp
 \end{figure}
 
 \subsection{Design and Verification Flow}
-Each block is first written as a bit-exact fixed-point Python model with the same word lengths and rounding as the RTL. Input and output vectors are saved at every block boundary, and each RTL module is checked against them with a self-checking testbench, which must show zero mismatches before the blocks are joined. This flow was first used for the 8-bit spiking controller of Section~\ref{sec:results}, whose integer model reproduces all 3000 saved test vectors exactly. The target is the XC7A35T-1CPG236 (20\,800 LUTs, 90 DSP slices). The RTL is simulated in Icarus Verilog~12, and synthesized and implemented out of context in Vivado~2026.2.
+The golden model for verification is written as a bit-exact fixed-point Python script with similar configuration as the RTL. At every block boundary, the input and output vectors are checked against the verification model, which must return zero mismatches before the blocks are joined. The RTL is simulated in Icarus Verilog~12, followed by synthesis and simulation in Vivado~2026.2.
 
 % =====================================================================
 \section{Results}
 \label{sec:results}
 % =====================================================================
-This section first checks the smog model against Delhi measurements, then applies the model to a ground-to-UAV case study, and finally gives the results for the DCO-OFDM controller and its fixed-point receiver.
-
 \subsection{Validation of the Smog Model}
 \label{sec:valid}
-Model~\eqref{eq:bext} is fitted to four winters (November--February, 2022--23 to 2025--26) of hourly data at Delhi's Indira Gandhi International Airport: visibility, temperature and dew point from the airport weather reports (METAR)~\cite{iem_asos}, and PM$_{2.5}$ from the Central Pollution Control Board station at the airport~\cite{cpcb_ccr}. By day, the reported visibility is the distance at which a dark object can be seen against the sky~\cite{icao2018annex3}. This is the meteorological optical range (MOR), defined by 5\% transmittance, so the measured extinction is $b_{\mathrm{obs}} = \ln 20/V$~\cite{wmo2018cimo}. At night the visibility can be judged from lights instead, so it is not the MOR, and night hours are not used. Reported values are rounded down to steps of 50~m below 800~m, 100~m up to 5~km and 1~km above~\cite{icao2018annex3}, so the middle of each step is used. RH is computed from the reported temperature and dew point~\cite{alduchov1996magnus}. An hour is removed if any report in it is at night (sun less than 5$^\circ$ above the horizon), reports fog, rain, thunderstorm or dust, or has RH above 0.95. Taking the logarithm of~\eqref{eq:bext} gives a straight line,
+Visibility, temperature, and dew point parameters from the METAR airport weather reports~\cite{iem_asos}, as well as PM$_{2.5}$ from the Central Pollution Control Board station at Delhi's Indira Gandhi International Airport~\cite{cpcb_ccr} (hourly data) are used to fit equation~\eqref{eq:bext}. The meteorological optical range (MOR) is defined by 5\% transmittance, so the measured extinction is $b_{\mathrm{obs}} = \ln 20/V$~\cite{wmo2018cimo}. Night hours are not used. RH is computed using the reported temperature and dew point figures~\cite{alduchov1996magnus}. An hour is removed if any report in it is at night (sun less than 5$^\circ$ above the horizon), reports fog, rain, thunderstorm or dust, or has RH above 0.95. Taking the logarithm of~\eqref{eq:bext},
 \begin{equation}
 \ln\frac{b_{\mathrm{obs}} - b_{\mathrm{R}}}{10^{-3}\,\mathrm{PM}_{2.5}} = \ln Q_{\mathrm{ext}} + g\,[-\ln(1-\mathrm{RH})],
 \label{eq:fit}
 \end{equation}
-so $Q_{\mathrm{ext}}$ and $g$ follow from a linear regression. A robust (Huber) regression is used so that a few bad hours do not pull the fit. The first three winters are used for fitting and 2025--26 for testing, and 95\% confidence intervals come from resampling whole days.
-
-After screening, 3006 daytime hours remain (418, 818, 876 and 894 in the four winters; the station has almost no PM$_{2.5}$ data for November--December 2022). The fit on 2022--25 (2112~h) gives $Q_{\mathrm{ext}} = 12.4$~m$^2$/g (95\% interval 11.6--13.2) and $g = 0.20$ (0.14--0.27). On the test winter (894~h), the model predicts visibility with a median error of 18.5\%, $R^2 = 0.70$ for $\ln V$, and 87\% of predictions within a factor of 1.5 (Fig.~\ref{fig:valid}a). Without the humidity term ($g=0$), $R^2$ falls to 0.62. The values used in the first draft of this work ($Q_{\mathrm{ext}}=3.8$~m$^2$/g, $g=0.5$) overestimate visibility by a median factor of 2.8. When each winter is held out in turn, the fitted values stay within $Q_{\mathrm{ext}} = 11.9$--12.8~m$^2$/g and $g = 0.20$--0.32, but the error changes from 18.5\% ($R^2 = 0.70$) to 32\% ($R^2 = -0.13$) for the incomplete winter 2022--23. Removing the mid-step correction, using only RH up to 0.90, or removing hours with PM$_{2.5}$ below 10~\textmu g/m$^3$ changes $Q_{\mathrm{ext}}$ by less than 3\% and $g$ by less than 0.04. If night hours are included, $g$ falls to zero, which supports using daytime only. The errors grow with humidity (Fig.~\ref{fig:valid}b): above 85\% RH in the training winters, and above 70\% in the test winter, the model overestimates visibility by a median of 13--23\% per humidity bin. Particle growth at high humidity is therefore stronger than the single exponent captures, in line with the sharp rise in aerosol water above 80\% RH reported for Delhi~\cite{ali2023alwc}. The simulator uses the fit to all four winters, $Q_{\mathrm{ext}} = 12.2$~m$^2$/g (11.7--12.8) and $g = 0.25$ (0.20--0.30).
-
-The fitted $Q_{\mathrm{ext}}$ is about three times the ratio of mean extinction to mean PM$_{2.5}$ reported for Delhi in 2011--12~\cite{tiwari2014delhi}. It is an effective value for predicting visibility from PM$_{2.5}$ alone: it also includes extinction by coarse particles and gases, any bias in visibility reported by observers, and the distance between the PM$_{2.5}$ monitor and the observer. It therefore suits a horizontal path near the ground, like the one modeled here, but it is not the optical efficiency of PM$_{2.5}$ itself.
+so $Q_{\mathrm{ext}}$ and $g$ follow from a linear regression. 3006 daytime hours remain after the initial screening as described above. The fit on 2022--25 gives $Q_{\mathrm{ext}} = 12.4$~m$^2$/g (95\% interval 11.6--13.2) and $g = 0.20$ (0.14--0.27). The model predicts visibility with a median error of 18.5\%, $R^2 = 0.70$ for $\ln V$ for the test winter. The errors grow with humidity (Fig.~\ref{fig:valid}b): above 85\% RH in the training winters, and above 70\% in the test winter, the model overestimates visibility by a median of 13--23\% per humidity bin. The simulator uses the fit to all four winters, $Q_{\mathrm{ext}} = 12.2$~m$^2$/g (11.7--12.8) and $g = 0.25$ (0.20--0.30).
 
 \begin{figure*}[t]
 \centering
@@ -292,9 +286,9 @@ The fitted $Q_{\mathrm{ext}}$ is about three times the ratio of mean extinction 
 \end{figure*}
 
 \subsection{Ground-to-UAV Case Study}
-The case study uses the parameters of Table~\ref{tab:params}. 150 flights of 40~s are simulated and split by flight into training (70\%), validation (15\%) and test (15\%) sets, so no test flight shares a path or plume with the data used to design a controller. The flights are simulated in MATLAB R2026b on an Intel Core i7-14650HX processor, where one 40~s flight takes 0.021~s (median of 20 runs).
+This case study is carried out using the parameters of Table~\ref{tab:params}. A total of 150 flights are simulated, split into training (70\%), validation (15\%), and testing (15\%) sets respectively. The simulations are carried out on MATLAB R2026b run on an Intel Core i7-14650HX processor, where each 40~s flight takes 0.021~s to simulate.
 
-Fig.~\ref{fig:surfaces} shows the received optical power and the best split~\eqref{eq:rhostar} against range and PM$_{2.5}$ at two humidities. For PM$_{2.5}$ that is uniform along the path, the link fails above about 1350~\textmu g/m$^3$ at 0.4~km and 450~\textmu g/m$^3$ at 1~km when RH~$=0.60$, and above about 800 and 270~\textmu g/m$^3$ when RH~$=0.95$. Between these humidities the growth term $(1-\mathrm{RH})^{-g}$ rises from 1.26 to 2.11, so humidity lowers the PM$_{2.5}$ at which the link fails by a factor of about 1.7 at every distance. Fig.~\ref{fig:flight} shows an example flight. At first the received power is below the photodiode minimum, so the link is in outage and all light goes to the PV cell. As the UAV comes closer to the station the power rises, and after about 15~s $\rho^\ast$ starts to climb toward 0.9.
+The received optical power and the best split against range, along with PM$_{2.5}$ at two humidities are depicted in Fig.~\ref{fig:surfaces}. The link fails above about 1350~\textmu g/m$^3$ at 0.4~km and 450~\textmu g/m$^3$ at 1~km when RH~$=0.60$, and above about 800 and 270~\textmu g/m$^3$ when RH~$=0.95$, provided that PM$_{2.5}$ is uniform along the path. The growth term rises from 1.26 to 2.11 between the given humidity values, so humidity lowers the PM$_{2.5}$ at which the link fails by a factor of about 1.7 at every distance. An example flight is depicted in Fig.~\ref{fig:flight}: at first, the link is in outage as the received power is below the photodiode minimum, which leads to all the light going to the PV cell. The power begins to rise as the UAV comes closer to the station, and after about 15~s, $\rho^\ast$ starts to climb to about 0.9.
 
 \begin{figure}[t]
 \centering
@@ -310,9 +304,9 @@ Fig.~\ref{fig:surfaces} shows the received optical power and the best split~\eqr
 \label{fig:flight}
 \end{figure}
 
-Three scenarios are simulated, using~\eqref{eq:rhostar} as the exact reference. In all three, each controller sees only past, noisy measurements and is scored with the true received power. Energy is given as a percentage of the optimum on the same flight, and it is counted only in samples where the controller meets the rate (or where no split could), so a controller cannot gain energy by giving up the data link. Outage is the avoidable outage: the share of samples in which the rate falls below $R_{\min}$ although the optimum could have met it. Baselines with free parameters were tuned on the training flights only.
+Using equation~\eqref{eq:rhostar} as the reference, three scenarios are simulated, each of which consists of the controller seeing only past, noisy measurements and being scored with the true received power. Energy is given as a percentage of the optimum on the same flight. A controller cannot gain energy by giving up the data link, as it is only counted if the data rate is met. The avoidable outage is represented as the share of samples in which the rate falls below $R_{\min}$ although the optimum could have met it.
 
-In Scenario~I, the UAV flies through slowly changing smog. Each controller sees the local PM$_{2.5}$ and RH, the PM$_{2.5}$ 200~ms earlier, the GPS distance and the previous sample's gain estimate. Table~\ref{tab:ctrl} shows that acting on the latest gain estimate is close to optimal: the model-based rule reaches 97.4\% of the optimal energy, and a 16-entry table on the same 4-bit gain input reaches 94.3\%. The Q-network and the spiking network reach only 80.6\% and 81.9\%. The ANFIS almost never misses the rate (0.1\% outage), but only because it sends most of the light to the photodiode for most of the flight, so it harvests just 67.5\%.
+The UAV flies through slowly changing smog in Scenario~I, and each controller sees the local PM$_{2.5}$ and RH, the PM$_{2.5}$ 200~ms earlier, the GPS distance, as well as the previous sample's gain estimate. Each controller's energy percentage and outage percentage along with errors is listed in Table~\ref{tab:ctrl}. A 16-entry table, as proposed in the paper, reaches 94.3\% energy, with around 2\% outages. The Q-network and the spiking network reach only 80.6\% and 81.9\% respectively, while the ANFIS has an extremely low outage percentage (about 0.1\%), but harvests only 67.5\% of the energy.
 
 \begin{table}[t]
 \caption{Controllers in Scenario~I on 22 Test Flights (Mean $\pm$ 95\% CI)}
@@ -336,9 +330,9 @@ Spiking network, 8-bit integer & 81.9 $\pm$ 9.8 & 1.7 $\pm$ 1.4 \\
 \end{tabular}
 \end{table}
 
-In Scenario~II, the gain estimate given to the controller is made 200 or 500~ms old. The table's energy fell by only 0.2 percentage points (from 94.3\% to 94.1\%), because the median change of the gain over 500~ms is only 0.11~dB. The spiking network's energy rose to 84.0\%, but its avoidable outage rose from 1.7\% to 8.2\%.
+In Scenario~II, the gain estimate given to the controller is made 200 or 500~ms old. The lookup table's energy fell marginally by about 0.2\%, while the spiking network's energy climbed to 84\%, with its avoidable outage also rising to 8.2\%.
 
-In Scenario~III, fast pointing jitter is added and each decision takes effect 10~ms after it is made, so the controller has to predict the channel. Acting on the last reading reached 93.0\% of the optimal energy with 9.3\% avoidable outage, and the 16-entry table 90.3\% with 9.7\%. The best linear predictor did hardly better (93.2\% and 8.6\%), because it lowers the error of the 10~ms-ahead power prediction only from 0.94 to 0.86~dB: the jitter within 10~ms cannot be predicted from the past (Fig.~\ref{fig:fast}). A same-size floating-point multilayer perceptron (752 multiply--accumulates) accepted less energy for fewer outages (83.6\% and 3.5\%). The spiking network had the fewest outages (1.5\%) but harvested only 49.1\%, while needing about 550 event-driven additions, 960 shift-subtractions and 960 comparisons per decision.
+Fast pointing jitter is added in Scenario~III, and each decision has a delay of 10~ms, so that the controller has to predict the channel. The 16-entry table harvested 90.3\% with 9.7\% avoidable outages, while the spiking network had the fewest outages at 1.5\% but harvested only 49.1\% of the energy.
 
 \begin{figure}[t]
 \centering
@@ -347,10 +341,8 @@ In Scenario~III, fast pointing jitter is added and each decision takes effect 10
 \label{fig:fast}
 \end{figure}
 
-In short, under slow smog and old estimates the table matches or beats the learned controllers. With fast jitter and a 10~ms delay, every controller either loses energy or misses the rate; the multilayer perceptron gives the best balance there, and the spiking network does not. A shorter actuation delay would help all of them more than a better controller.
-
-\subsection{DCO-OFDM Bias, Depth and Split}
-Fig.~\ref{fig:split} shows the solution of~\eqref{eq:opt} against the channel gain. As the channel gets stronger, the bias rises from 1.0 to 1.99~W and the modulation depth $\sigma$ falls from 460 to 5~mW, because the photodiode then needs only a small share of the light and the rest is harvested: $\rho^\ast$ is 0.92 at $-40$~dB and 0.993 at $-20$~dB, where 3.1~mW is harvested. After the table entries are rounded to 16-bit words, each entry still gives an SNR of at least 14.9~dB at the lower edge of its bin. The fixed taps of Section~\ref{sec:lut} harvest almost as much as the adaptive split where they work, but they stop working 10--20~dB earlier.
+\subsection{DCO-OFDM Bias, Depth, and Split}
+The solution of~\eqref{eq:opt} compared against the channel gain is depicted in Fig.~\ref{fig:split}. The bias rises from 1.0 to 1.99~W and the modulation depth $\sigma$ falls from 460 to 5~mW, owing to the photodiode needing only a small share of the light, while harvesting the rest. $\rho^\ast$ is 0.92 at $-40$~dB and 0.993 at $-20$~dB, where 3.1~mW is harvested.
 
 \begin{figure}[t]
 \centering
@@ -360,9 +352,9 @@ Fig.~\ref{fig:split} shows the solution of~\eqref{eq:opt} against the channel ga
 \end{figure}
 
 \subsection{Fixed-Point Receiver and FPGA Implementation}
-The fixed-point model of the controller path was run in closed loop on a held-out test flight (40\,000 decisions of 1~ms). It met the rate in every millisecond in which the link was on, harvested 95.8\% of the optimal energy, and changed the split 8 times. The only rate misses in the test cases occur in the first millisecond after the channel falls across a bin edge, because the decision is one millisecond behind. The log unit underestimates the power by at most 0.13~dB.
+The controller path described by the fixed-point model was run in closed loop on a held-out test flight, meeting the rate in every millisecond in which the link was operational. It harvested 95.8\% of the optimal energy, and changed the split 8 times. Across all test cases, the only rate misses occur because the decision is one millisecond behind, in the first millisecond after the channel falls across a bin edge. The power is underestimated by at most 0.13~dB.
 
-In the data path, the fixed-point and floating-point receivers give the same bit error rate (BER) within the simulation accuracy from 8 to 22~dB (Fig.~\ref{fig:ber}). The channel estimate from one training symbol costs about 1.5~dB compared with perfect channel knowledge. At the 14.9~dB design SNR, the uncoded BER is about $10^{-2}$, so the 31~Mb/s modem needs forward error correction or extra SNR margin.
+The same bit error rate (BER) is obtained by both the fixed-point and floating-point receivers in the data path within the simulation accuracy from 8 to 22~dB. This is represented in Fig.~\ref{fig:ber}. The 31~Mb/s modem needs forward error correction or extra SNR margin, as the uncoded BER is about $10^{-2}$ at the 14.9~dB design SNR.
 
 \begin{figure}[t]
 \centering
@@ -371,9 +363,7 @@ In the data path, the fixed-point and floating-point receivers give the same bit
 \label{fig:ber}
 \end{figure}
 
-The RTL passes all 18 of its testbenches bit for bit in Icarus Verilog~12. These cover every controller stage over the 40\,000 decisions of the test flight, and every FFT output, channel estimate, equalizer output and decision in six two-frame cases of the data path. A 10~ms run of the complete receiver (200\,000 samples and 74\,400 decisions) also matches the model exactly.
-
-Table~\ref{tab:fpga} gives the post-implementation results from Vivado~2026.2 on the XC7A35T-1CPG236. With a 100~MHz clock the worst slack is 0.571~ns, so the design would run at up to about 106~MHz. The receiver uses 35\% of the LUTs, 14\% of the flip-flops, 3\% of the block RAM and 51\% of the DSP slices. The FFT takes 24 of the 46 DSP slices, while the controller path uses none and only about 540 LUTs, under 3\% of the device. The FFT handles each symbol as a burst of one sample per clock and is idle 84\% of the time, so the 20~MS/s sample rate (31~Mb/s raw) leaves room for a faster ADC. A new setting is ready 9 clocks (90~ns) after the last sample of each 1~ms window, far inside the decision period. The estimated on-chip power is 0.27~W, of which 0.20~W is dynamic and about 1~mW is the controller path. This estimate uses Vivado's default switching activity (medium confidence), because no activity file from simulation was available. The optional EVM block, which only monitors the SNR, takes 16 DSP slices and 0.07~W, about a third of the dynamic power, and can be left out of a deployed receiver.
+All 18 testbenches are passed by the RTL, along with a complete match with the model across a 10~ms run of the complete receiver. The post-implementation results from Vivado~2026.2 on the XC7A35T-1CPG236 part are given in Table~\ref{tab:fpga}. The design would run at up to 106~MHz, as described by the worst negative slack of 0.571~ns. The estimated on-chip power is 0.27~W, of which 0.20~W is dynamic and about 1~mW is the controller path.
 
 \begin{table}[t]
 \caption{Post-Implementation Results on the XC7A35T-1CPG236 at 100~MHz}
@@ -402,9 +392,11 @@ Share of the XC7A35T & 34.7\% & 14.1\% & 51.1\% & -- \\
 \section{Conclusion}
 \label{sec:conclusion}
 % =====================================================================
-This paper modeled a ground-to-UAV SLIPT link through smog, with extinction that depends on both PM$_{2.5}$ and relative humidity and is added up along the beam through a moving plume. Fitted to four winters of Delhi airport data, the model predicts daytime visibility in a held-out winter with a median error of 18.5\%, and it shows that humidity lowers the smog level at which a sub-kilometer link fails by a factor of about 1.7. Because the best transmitter and receiver settings depend only on the received optical power, a 16-entry table gets close to the optimum under slow smog and old estimates, where learned controllers do worse. Under fast jitter with a 10~ms delay no controller does well, which points to the actuation delay as the thing to reduce. The split must be adjustable, because a fixed photodiode share $u$ costs $10\log_{10}(1/u)$~dB of link margin. On the XC7A35T, the whole receiver meets timing at 100~MHz with 35\% of the LUTs and 51\% of the DSP slices, and the controller path needs only about 540 LUTs and decides within 90~ns of each 1~ms window.
+There are three primary findings from this paper. First and foremost, humidity must be accounted for in an optical link budget operating through smog. Working on the Delhi airport data, it was observed that the PM$_{2.5}$ concentration that would lead to a sub-kilometer link failing drops by a factor of about 1.7 between a dry and a humid day. Secondly, the energy--data trade-off does not require a complex or learned controller. A 16-entry table driven by a 4-bit gain estimate harvested more power than every learned controller. Third, a variable splitter is essential, as opposed to a fixed photodiode tap.
 
-Future work can add vertical profiles of PM$_{2.5}$ and humidity from ceilometer or radiosonde data instead of the Gaussian plume, error-correcting codes and bit loading per subcarrier, and flight tests of the FPGA receiver on a UAV in real smog.
+The same conclusions are supported from the hardware side. Most of the FPGA resources are spent on demodulating the data, with the control decision costing very little logic (540 LUTs and no DSP slices), being ready within about 90~ns of each measurement window. The controller is, therefore, not limited by computation, but by the delay before a decision takes effect, which is modelled by a delay of 10~ms under fast pointing jitter. Under these conditions, every tested controller lost energy or missed the minimum data rate requirement.
+
+Future work may include replacing the plume with vertical PM$_{2.5}$ and humidity profiles, adding coding and bit-loading per subcarrier, and testing the receiver on a UAV flying through real smog.
 
 \section*{Acknowledgment}
 The author thanks Prof. Sainath Bitragunta for his guidance and the Birla Institute of Technology and Science, Pilani, for its support.
