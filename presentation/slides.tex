@@ -1,0 +1,414 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme{Madrid}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{bibliography item}[text]
+
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+\newcommand{\pmt}{PM$_{2.5}$}
+\newcommand{\hl}[1]{\textcolor{red!75!black}{#1}}
+
+\title[Smog-Aware SLIPT Receiver and Controller]{Hardware-Accelerated Spiking Neuro-Fuzzy Power Splitting Controller for Hybrid SLIPT/SWIPT UAVs}
+\subtitle{Final evaluation: an FPGA-based, smog-aware SLIPT receiver and power-splitting controller}
+\author[H. Mehta (BITS Pilani)]{Harivansh Mehta\\[2pt]{\small Supervisor: Prof.\ Sainath Bitragunta}}
+\institute[]{Department of Electrical and Electronics Engineering\\Birla Institute of Technology and Science, Pilani}
+\date[December 2026]{December 2026}
+
+\begin{document}
+
+% ---------------------------------------------------------------- 1
+\begin{frame}
+\titlepage
+\end{frame}
+
+% ---------------------------------------------------------------- 2
+\begin{frame}{Outline}
+\begin{itemize}\setlength{\itemsep}{4pt}
+\item Where the project stood at the mid-semester evaluation
+\item What changed, and why
+\item Smog channel model fitted to Delhi data
+\item SLIPT transceiver, rate-constrained optimisation and the 16-entry lookup table
+\item Controller benchmark: lookup table vs.\ learned controllers
+\item FPGA receiver: RTL, verification and implementation results
+\item Conclusions and future work
+\end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------- 3
+\begin{frame}{Recap: Status at the Mid-Semester Evaluation}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\begin{itemize}\setlength{\itemsep}{3pt}
+\item Hybrid harvester: $\rho$ split power between an optical (SLIPT) and an RF (SWIPT) receiver
+\item Visibility from \pmt{} with fixed constants; no humidity
+\item Target $\rho$ from a power-weighted softmax of the two harvested powers
+\item ANFIS and an SNN (TTFS input, 4--16--8--1 LIF) trained to follow that target
+\item 8-bit weight quantization checked in Python
+\end{itemize}
+\column{0.42\textwidth}
+\textbf{Listed as future work}
+\begin{itemize}\setlength{\itemsep}{3pt}
+\item Benchmark against simple baselines
+\item Fixed-point study
+\item RTL for the controller, FPGA deployment and timing closure
+\item Manuscript
+\end{itemize}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 4
+\begin{frame}{What Changed After the Mid-Semester Evaluation}
+\footnotesize
+\begin{tabular}{@{}p{0.17\textwidth}p{0.36\textwidth}p{0.41\textwidth}@{}}
+\toprule
+ & \textbf{Mid-semester} & \textbf{Final} \\
+\midrule
+RF path & Harvested power over RF & Command link only: RF harvest is in the nW range at 0.4--1.2~km \\
+Split $\rho$ & Optical vs.\ RF harvester & PV cell (power) vs.\ photodiode (data) \\
+Smog model & \pmt{} only, assumed constants & \pmt{} $\times$ humidity, fitted to 4 Delhi winters, added up along the beam \\
+Target & Softmax heuristic & Max.\ harvested power s.t.\ a minimum data rate \\
+Transmitter & Fixed & DCO-OFDM with adjustable bias $B$ and depth $\sigma$ \\
+Controller & SNN + ANFIS & 16-entry lookup table on the measured gain \\
+Benchmark & Not done & 9 controllers, 3 scenarios, 150 flights \\
+Hardware & Planned (HLS) & Full RTL receiver around own FFT, bit-exact checks, Vivado results \\
+\bottomrule
+\end{tabular}
+\end{frame}
+
+% ---------------------------------------------------------------- 5
+\begin{frame}{Problem and System}
+\begin{itemize}
+\item Ground station powers a UAV with an 850~nm laser that also carries its data
+\item Delhi winter smog: extinction depends on \pmt{} \emph{and} humidity, since particles take up water and grow
+\item Fixed settings either waste power in clean air or lose the link in smog
+\end{itemize}
+\vspace{2mm}
+\centering
+\resizebox{0.95\textwidth}{!}{%
+\begin{tikzpicture}[
+  blk/.style={draw, rounded corners=2pt, minimum height=8mm, align=center, font=\small, fill=white},
+  arr/.style={-{Stealth[length=2mm]}, thick},
+  darr/.style={-{Stealth[length=2mm]}, thick, dashed}]
+\node[blk] (tx) {Ground station\\DCO-OFDM laser\\(bias $B$, depth $\sigma$)};
+\node[blk, right=12mm of tx, fill=gray!15] (ch) {Smog channel\\PM$_{2.5}$ $\times$ RH,\\pointing jitter};
+\node[blk, right=12mm of ch] (rx) {UAV receiver\\beam splitter ($\rho$)};
+\node[blk, above right=2mm and 8mm of rx] (pv) {PV cell\\(fraction $\rho$)};
+\node[blk, below right=2mm and 8mm of rx] (fpga) {Photodiode ($1-\rho$) +\\FPGA: demod., LUT};
+\draw[arr] (tx) -- (ch);
+\draw[arr] (ch) -- (rx);
+\draw[arr] (rx) |- (pv);
+\draw[arr] (rx) |- (fpga);
+\draw[darr] (fpga.south) -- ++(0,-6mm) -| node[pos=0.25, below, font=\small] {RF link: $(B,\sigma)$ commands, backup data} (tx.south);
+\end{tikzpicture}}
+
+\small Every 1~ms the FPGA sets $\rho$ and chooses the transmitter's $B$ and $\sigma$.
+\end{frame}
+
+% ---------------------------------------------------------------- 6
+\begin{frame}{Smog Extinction Model}
+Extinction at 550~nm (km$^{-1}$, \pmt{} in \textmu g/m$^3$) [Kasten 1969]:
+\[
+b_{\mathrm{ext}} = 10^{-3}\, Q_{\mathrm{ext}}\, (1-\mathrm{RH})^{-g}\, \mathrm{PM}_{2.5} + b_{\mathrm{R}}
+\]
+\begin{itemize}
+\item $Q_{\mathrm{ext}}$: dry mass extinction; $(1-\mathrm{RH})^{-g}$: growth with humidity; $b_{\mathrm{R}} = 0.0115$~km$^{-1}$ (Rayleigh)
+\item Fit to Delhi: \hl{$Q_{\mathrm{ext}} = 12.2$~m$^2$/g, $g = 0.25$}
+\end{itemize}
+Conversion to 850~nm with the Kim model [Kim 2001], $V = 3.912/b_{\mathrm{ext}}$:
+\[
+\gamma(\lambda) = \frac{3.912}{V}\left(\frac{\lambda}{550}\right)^{-p(V)}
+\]
+Smoke plume: drifting Gaussian cloud on a background level; extinction \hl{added up along the beam} (40-point midpoint rule):
+\vspace{-2mm}\[
+h_{\mathrm{atm}} = \exp\!\Big(-\frac{d}{N}\sum_{n=1}^{N} \gamma(\mathbf{s}_n)\Big)
+\]
+\end{frame}
+
+% ---------------------------------------------------------------- 7
+\begin{frame}{Validation on Delhi Airport Data}
+\centering
+\includegraphics[width=0.8\textwidth]{figures/fig_visibility_validation.pdf}
+\begin{itemize}\small
+\item METAR visibility and humidity [IEM] + hourly \pmt{} at IGI Airport [CPCB], daytime, no fog or rain: 3006 hours
+\item Trained on 2022--25, tested on 2025--26: median error 18.5\%, $R^2 = 0.70$ for $\ln V$
+\item Model overestimates visibility at high humidity (13--23\% per bin above 70--85\% RH)
+\end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------- 8
+\begin{frame}{Received Power and Fast Fading}
+\[
+P_r = P_t\, \eta_t \eta_r\, h_{\mathrm{atm}}\, h_{\mathrm{geo}}\, h_{\mathrm{p}}\, h_{\mathrm{t}},
+\qquad
+h_{\mathrm{geo}}h_{\mathrm{p}} = \mathrm{erf}^2(v)\, \exp\!\left(-\frac{2r_{\mathrm{p}}^2}{w_{\mathrm{eq}}^2}\right)
+\]
+\begin{itemize}\setlength{\itemsep}{3pt}
+\item Gaussian beam, 2~mrad divergence; aperture capture and pointing loss [Farid 2007]
+\item Pointing jitter: damped oscillation per axis, 1--5~Hz, 0.1--0.6~mrad
+\item Turbulence: log-normal, aperture averaging reduces the scintillation index 36--130$\times$ [Andrews 2005]; a 1.8~dB fade is exceeded only 1\% of the time
+\item $\Rightarrow$ pointing jitter is the main fast-fading term
+\item Two time scales: geometry and smog every 20~ms, jitter every 1~ms
+\item UAV at 0.4--1.2~km, 50--120~m height, 3--5~m/s; 150 random flights
+\end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------- 9
+\begin{frame}{Humidity Changes Where the Link Fails}
+\begin{columns}[c]
+\column{0.55\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/fig_channel_surfaces.pdf}
+\column{0.43\textwidth}
+\small
+Uniform smog along the path, link fails above:\\[3pt]
+\begin{tabular}{@{}lcc@{}}
+\toprule
+RH & 0.4~km & 1~km \\
+\midrule
+0.60 & 1350 & 450 \\
+0.95 & 800 & 270 \\
+\bottomrule
+\end{tabular}\\[2pt]
+{\footnotesize (\textmu g/m$^3$ of \pmt{})}\\[6pt]
+Growth term rises from 1.26 to 2.11, so humidity lowers the failure \pmt{} by about \hl{1.7$\times$} at every distance.
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 10
+\begin{frame}{DCO-OFDM Transceiver with a Split Receiver}
+\begin{itemize}
+\item Laser: $P_t(t) = \mathrm{clip}(B + x(t), 0, P_{\mathrm{peak}})$; clipping via Bussgang [Dimitrov 2012]
+\[
+K = \Phi\!\left(\tfrac{P_{\mathrm{peak}}-B}{\sigma}\right) - \Phi\!\left(-\tfrac{B}{\sigma}\right)
+\]
+\item PV cell gets $\rho$, photodiode $u = 1-\rho$ [Diamantoulakis 2017]:
+\[
+P_{\mathrm{EH}} = F\, I_{\mathrm{DC}}\, V_t \ln\!\left(1 + \tfrac{I_{\mathrm{DC}}}{I_0}\right),\quad
+\mathrm{SNR} = \frac{(\mathcal{R} u h K \sigma)^2}{\mathcal{R} u (h\,\mathbb{E}[P_t] + P_{\mathrm{amb}}) q B_{\mathrm{w}} + \frac{2 k_B T B_{\mathrm{w}}}{R_L} + (\mathcal{R} u h)^2 \sigma_c^2}
+\]
+\item $R = \frac{B_{\mathrm{w}}}{2}\log_2(1+\mathrm{SNR})$
+\item Splitter: liquid-crystal retarder + polarizing beam splitter (Thorlabs LCC1513-B, 10~mm aperture, 0.69~ms / 28~ms switching)
+\end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------- 11
+\begin{frame}{From Optimisation to a 16-Entry Lookup Table}
+\[
+\max_{B,\sigma,\rho}\; P_{\mathrm{EH}}(B,\sigma,\rho;h)
+\quad\text{s.t.}\quad R \ge R_{\min},\; 0<B<P_{\mathrm{peak}},\; \sigma>0,\; 0\le\rho\le 1
+\]
+\begin{itemize}\setlength{\itemsep}{3pt}
+\item Higher $B$: more power to harvest, but more clipping. Larger $\rho$: more to the PV cell, less to data
+\item For fixed $(B,\sigma)$, $\mathrm{SNR} \ge 2^{2R_{\min}/B_{\mathrm{w}}}-1$ is a quadratic in $u$ $\Rightarrow$ best $\rho$ in closed form; only $(B,\sigma)$ is searched
+\item The solution depends on the channel \hl{only through the gain $h$}
+\item $\Rightarrow$ solve offline and store it in a table indexed by the measured gain
+\end{itemize}
+\vspace{2mm}
+\begin{block}{Result}
+$P_{\mathrm{peak}} = 2$~W, $B_{\mathrm{w}} = 20$~MHz, $R_{\min} = 50$~Mb/s: rate met for $h > -58.0$~dB.\\
+16 equal bins from $-57.5$ to $-15$~dB reach \hl{99.6\%} of the optimal harvested energy.
+\end{block}
+\end{frame}
+
+% ---------------------------------------------------------------- 12
+\begin{frame}{Variable Splitter vs.\ Fixed Photodiode Tap}
+\begin{columns}[c]
+\column{0.45\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/fig_split.pdf}
+\column{0.53\textwidth}
+\begin{itemize}\setlength{\itemsep}{4pt}
+\item Table follows the joint optimum over the whole range
+\item SNR depends on $u$ and $h$ only through $uh$
+\item A fixed tap $u$ raises the weakest usable gain by $10\log_{10}(1/u)$~dB: 20~dB for a 1\% tap, 10~dB for 10\%
+\item $\Rightarrow$ the split must be adjustable
+\end{itemize}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 13
+\begin{frame}{Example Flight}
+\begin{columns}[c]
+\column{0.45\textwidth}
+\centering
+\includegraphics[height=0.78\textheight]{figures/fig_example_flight.pdf}
+\column{0.52\textwidth}
+\begin{itemize}\setlength{\itemsep}{4pt}
+\item Received power falls as the UAV enters the plume
+\item Below the photodiode minimum: optical outage, all light to the PV cell ($\rho^\ast = 1$)
+\item Otherwise $\rho^\ast = 1 - P_{\mathrm{ID}}^{\min}/P_r$: just enough light for the data rate
+\item Simulated in MATLAB R2026b: 0.021~s per 40~s flight
+\end{itemize}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 14
+\begin{frame}{Controller Benchmark: Scenario I (Slow Smog Changes)}
+\centering
+\includegraphics[width=0.86\textwidth]{figures/slide_scen1.pdf}
+\small
+\begin{itemize}
+\item Energy counted only while the rate is met; outage = misses the optimum would have avoided
+\item The \hl{16-entry LUT beats every learned controller}; ANFIS avoids outages by giving up energy
+\end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------- 15
+\begin{frame}{Scenarios II and III: Old Estimates and Fast Jitter}
+\textbf{II: gain estimate 200--500~ms old.} LUT: 94.3 $\to$ 94.1\% energy. SNN: 84.0\% energy, 8.2\% outage.\\[4pt]
+\textbf{III: pointing jitter, decision applied 10~ms later}\\[2pt]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/slide_scen3.pdf}\\
+\small Prediction barely helps: no controller copes with the 10~ms delay.
+\end{frame}
+
+% ---------------------------------------------------------------- 16
+\begin{frame}{FPGA Receiver Architecture}
+\centering
+\resizebox{0.95\textwidth}{!}{%
+\begin{tikzpicture}[
+  blk/.style={draw, rounded corners=2pt, minimum height=7mm, align=center, font=\small},
+  arr/.style={-{Stealth[length=2mm]}, thick}]
+\node[blk] (adc) {PD ADC\\16 bit, 20 MS/s};
+\node[blk, right=4mm of adc] (sync) {CP removal\\frame FSM};
+\node[blk, right=4mm of sync, fill=blue!10] (fft) {64-point\\FFT};
+\node[blk, right=4mm of fft] (eq) {Channel est.\\+ equalizer};
+\node[blk, right=4mm of eq] (dem) {16-QAM\\slicer};
+\node[blk, below=7mm of sync] (acc) {1~ms sum};
+\node[blk, below=7mm of adc] (pv) {PV current\\24 bit};
+\node[blk, right=4mm of acc] (log) {$P_r$ estimate\\+ $\log_2$};
+\node[blk, right=4mm of log] (lut) {Index +\\16-entry LUT};
+\node[blk, right=4mm of lut] (pol) {Update\\policy};
+\draw[arr] (adc) -- (sync); \draw[arr] (sync) -- (fft); \draw[arr] (fft) -- (eq); \draw[arr] (eq) -- (dem);
+\draw[arr] (adc.south east) -- (acc.north west);
+\draw[arr] (acc) -- (log); \draw[arr] (pv) to[bend right=25] (log.south);
+\draw[arr] (log) -- (lut); \draw[arr] (lut) -- (pol);
+\draw[arr] (pol.east) -- ++(4mm,0) node[right, font=\small, align=left] {$(B,\sigma)$ to Tx\\$\rho$ to splitter};
+\end{tikzpicture}}
+\vspace{2mm}
+\begin{columns}[T]
+\column{0.5\textwidth}\small
+\textbf{Data path}
+\begin{itemize}
+\item 100~MHz clock, one sample every 5 clocks
+\item Frame: preamble, training, 48 data symbols (64 + 16 CP)
+\item 16-QAM on subcarriers 1--31 $\Rightarrow$ 31~Mb/s
+\item FFT: \hl{own radix-2 SDF design}, used unchanged
+\end{itemize}
+\column{0.48\textwidth}\small
+\textbf{Controller path}
+\begin{itemize}
+\item Sum of 20\,000 PD samples + PV current
+\item $\log_2 P_r$: leading-one detector + 32-entry table
+\item Index into the 16-entry LUT, update policy with hold-off
+\end{itemize}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 17
+\begin{frame}{Verification Flow and Fixed-Point Accuracy}
+\begin{columns}[c]
+\column{0.5\textwidth}
+\small
+\begin{itemize}\setlength{\itemsep}{3pt}
+\item Bit-exact fixed-point Python golden model of every block
+\item Each block checked against its vectors, \hl{zero mismatches}, before joining
+\item RTL simulated in Icarus Verilog 12: all 18 testbenches pass; full receiver matches the model over a 10~ms run
+\item Synthesis and implementation in Vivado 2026.2
+\item Closed loop on a test flight: 95.8\% of optimal energy, 8 split changes, power error $\le$ 0.13~dB
+\end{itemize}
+\column{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/fig_ber_fixed_float.pdf}\\
+{\footnotesize Fixed-point BER = floating-point BER from 8 to 22~dB; about $10^{-2}$ at the 14.9~dB design SNR (needs FEC).}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 18
+\begin{frame}{Implementation Results: XC7A35T at 100~MHz}
+\begin{columns}[c]
+\column{0.58\textwidth}
+\footnotesize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Block & LUTs & FFs & DSP & mW \\
+\midrule
+64-point FFT & 2359 & 1966 & 24 & 67 \\
+Channel estimator & 2193 & 1997 & 2 & 39 \\
+Equalizer + slicer & 378 & 122 & 4 & 15 \\
+EVM monitor (opt.) & 1595 & 1246 & 16 & 70 \\
+\textbf{Controller path} & \textbf{539} & \textbf{314} & \textbf{0} & \textbf{1} \\
+\midrule
+Total & 7207 & 5851 & 46 & 197 \\
+Share of device & 34.7\% & 14.1\% & 51.1\% & -- \\
+\bottomrule
+\end{tabular}\\[2pt]
+{\scriptsize Dynamic power, default switching activity; 3 RAMB18}
+\column{0.4\textwidth}
+\small
+\begin{itemize}\setlength{\itemsep}{4pt}
+\item Timing met: WNS 0.571~ns ($\approx$106~MHz) after pipelining the channel estimator
+\item On-chip power 0.27~W (0.20~W dynamic)
+\item Decision ready \hl{90~ns} after each 1~ms window
+\item Demodulation dominates; the controller is almost free
+\end{itemize}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 19
+\begin{frame}{Conclusions}
+\begin{enumerate}\setlength{\itemsep}{5pt}
+\item \textbf{Humidity matters.} On Delhi data, the \pmt{} that breaks a sub-kilometre link drops by about 1.7$\times$ from a dry to a humid day.
+\item \textbf{A learned controller is not needed.} A 16-entry table on a 4-bit gain estimate harvested more than every learned controller (SNN, ANFIS, Q-network, MLP).
+\item \textbf{The split must be variable.} A fixed tap costs $10\log_{10}(1/u)$~dB of range.
+\item \textbf{Hardware is not the bottleneck.} The controller costs 539 LUTs and no DSPs and decides within 90~ns; the limit is the delay before a decision takes effect.
+\end{enumerate}
+\end{frame}
+
+% ---------------------------------------------------------------- 20
+\begin{frame}{Limitations and Future Work}
+\begin{itemize}\setlength{\itemsep}{4pt}
+\item Separate humidity growth for biomass-burning periods
+\item Channel prediction or a faster command link for pointing jitter
+\item Frame synchronisation (frames are assumed aligned) and forward error correction
+\item Measured switching activity for the power estimate; on-board test on hardware
+\item A ground station and splitter to test the loop end to end
+\end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------- 21
+\begin{frame}{References}
+\tiny
+\begin{thebibliography}{9}
+\bibitem{kam} K.~Kamatchi \emph{et al.}, ``SLIPT enabled ground-to-UAV FSO communication for SAGNET in 6G-IoT systems,'' \emph{IEEE Trans.\ Green Commun.\ Netw.}, vol.~9, no.~3, pp.~1268--1279, 2025.
+\bibitem{sug} L.~Sugiyama, P.~V.~Trinh, S.~Sugiura, ``SLIPT-enabled ground-to-UAV FSO systems with optical reconfigurable intelligent surfaces,'' \emph{Proc.\ IEEE ICC}, 2026.
+\bibitem{kas} F.~Kasten, ``Visibility forecast in the phase of pre-condensation,'' \emph{Tellus}, vol.~21, no.~5, p.~631, 1969.
+\bibitem{kim} I.~I.~Kim, B.~McArthur, E.~J.~Korevaar, ``Comparison of laser beam propagation at 785 nm and 1550 nm in fog and haze for optical wireless communications,'' \emph{Proc.\ SPIE 4214}, 2001.
+\bibitem{far} A.~A.~Farid, S.~Hranilovic, ``Outage capacity optimization for free-space optical links with pointing errors,'' \emph{J.\ Lightw.\ Technol.}, vol.~25, no.~7, pp.~1702--1710, 2007.
+\bibitem{and} L.~C.~Andrews, R.~L.~Phillips, \emph{Laser Beam Propagation through Random Media}, 2nd ed., SPIE Press, 2005.
+\bibitem{dim} S.~Dimitrov, S.~Sinanovic, H.~Haas, ``Clipping noise in OFDM-based optical wireless communication systems,'' \emph{IEEE Trans.\ Commun.}, vol.~60, no.~4, pp.~1072--1081, 2012.
+\bibitem{dia} P.~D.~Diamantoulakis, G.~K.~Karagiannidis, ``Simultaneous lightwave information and power transfer (SLIPT) for indoor IoT applications,'' \emph{Proc.\ IEEE GLOBECOM}, 2017.
+\bibitem{tiw} S.~Tiwari \emph{et al.}, ``Impacts of the high loadings of primary and secondary aerosols on light extinction at Delhi during wintertime,'' \emph{Atmos.\ Environ.}, vol.~92, pp.~60--68, 2014.
+\bibitem{man} A.~K.~Mandariya \emph{et al.}, ``Hygroscopicity of size-selected aerosol particles in the heavily polluted urban atmosphere of Delhi,'' \emph{Atmos.\ Chem.\ Phys.}, vol.~24, pp.~3627--3647, 2024.
+\bibitem{iem} Iowa Environmental Mesonet, ASOS-AWOS-METAR data download, station VIDP, 2026.
+\bibitem{cpcb} Central Pollution Control Board, Central Control Room for Air Quality Management, IGI Airport (T3) station, 2026.
+\bibitem{thor} Thorlabs, LCC1513-B liquid crystal variable retarder specifications, 2026.
+\end{thebibliography}
+\end{frame}
+
+% ---------------------------------------------------------------- 22
+\begin{frame}
+\centering
+\vfill
+{\Large Thank you}\\[8pt]
+Questions?\\[16pt]
+\small Code and RTL: \texttt{github.com/thehacktivist42/slipt-uav-receiver}
+\vfill
+\end{frame}
+
+\end{document}
