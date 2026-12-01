@@ -206,7 +206,7 @@ The bias, modulation depth, and splitting ratio for each channel state are defin
 This leads to two trade-offs. A higher bias gives more mean power to harvest but leaves less room for the signal before clipping, thus lowering $K$ and raising $\sigma_c^2$. A larger $\rho$ permits more light to be sent to the PV cell and less to the photodiode. For a fixed $(B,\sigma)$, a quadratic inequality arises as $\mathrm{SNR} \ge S = 2^{2R_{\min}/B_{\mathrm{w}}}-1$. Thus, the smallest $u$ (largest $\rho$) is the positive root of this quadratic inequality. Equation~\eqref{eq:opt} then needs only a search over $(B,\sigma)$, for which a solution exists only if $K^2\sigma^2 > S\sigma_c^2$ (clipping noise alone does not keep the SNR below $S$).
 
 \subsection{Command Link}
-The license-free 5725--5875~MHz band is utilized by the RF link~\cite{wpc2018gsr1048}, and the equivalent isotropic radiated power is limited to 36~dBm~\cite{tec2021wifi}. The RF link is not utilized for power, as the received power from the 10~dBi antennas at 0.4--1.2~km is in the nanowatt range, which is not enough to sustain practical rectennas~\cite{valenta2014harvesting}.
+The license-free 5725--5875~MHz band is utilized by the RF link~\cite{wpc2018gsr1048}. The equivalent isotropic radiated power is at most 36~dBm, as the conducted power is limited to 30~dBm for antennas (up to 6~dBi), and reduced by any gain above that~\cite{wpc2018gsr1048,tec2021wifi}. The RF link is not utilized for power, as the received power from the 10~dBi antennas at 0.4--1.2~km is in the nanowatt range, which is not enough to sustain practical rectennas~\cite{valenta2014harvesting}.
 
 % =====================================================================
 \section{Lookup Table Controller}
