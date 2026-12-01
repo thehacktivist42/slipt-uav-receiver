@@ -62,8 +62,5 @@ There are four conclusions. First, humidity matters: on Delhi data, the PM2.5 th
 ## Slide 20 — Limitations and future work (13:20–13:55)
 For future work, the humidity growth should be fitted separately for biomass-burning periods. Pointing jitter needs better channel prediction or a faster command link. The receiver still assumes aligned frames and has no error correction. The power figures use default switching activity. Finally, a ground station and splitter are needed to test the whole loop on hardware.
 
-## Slide 21 — References (13:55–14:00)
-These are the main references used.
-
-## Slide 22 — Thank you (14:00–14:10)
-The code and RTL are on GitHub. Thank you for listening.
+## Slide 21 — References (13:55–14:05)
+These are the main references used. The code and RTL are on GitHub. Thank you for listening.
